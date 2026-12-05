@@ -2,5 +2,17 @@
   "appId": "com.mymoneymanager.personal",
   "appName": "My Money Manager",
   "webDir": "dist",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": [
+        "profile",
+        "email",
+        "https://www.googleapis.com/auth/drive.appdata"
+      ],
+      "forceCodeForRefreshToken": false,
+      "androidClientId": "YOUR_ANDROID_OAUTH_CLIENT_ID.apps.googleusercontent.com",
+      "serverClientId": "YOUR_WEB_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+    }
+  }
 }
