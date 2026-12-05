@@ -1,13 +1,14 @@
 import './style.css';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
+import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 
 const KEY = 'my-money-manager-v3';
 const oldKeys = ['my-money-manager-v2','my-money-manager-v1'];
 const localISO = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const todayISO = () => localISO();
 const addMonths = (iso, months) => { const d = new Date(`${iso}T12:00:00`); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+months); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return localISO(d); };
-const defaults = { salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00' };
+const defaults = { salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:'',googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
 const categories = {home:'🏠',car:'🚗',school:'🎓',utilities:'💡',insurance:'🛡️',subscription:'📱',health:'🩺',other:'📄'};
 function migrate(raw={}) {
  const s={...structuredClone(defaults),...raw}; s.balances={...defaults.balances,...(raw.balances||{})};
@@ -17,7 +18,12 @@ function migrate(raw={}) {
 }
 function load(){try{const cur=localStorage.getItem(KEY);if(cur)return migrate(JSON.parse(cur));for(const k of oldKeys){const old=localStorage.getItem(k);if(old){const s=migrate(JSON.parse(old));localStorage.setItem(KEY,JSON.stringify(s));return s;}}return migrate();}catch{return migrate();}}
 let state=load();
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(state));void syncMonthlyReminder(false);};
+let driveAccessToken='';
+let driveSyncTimer=null;
+let driveSyncBusy=false;
+const DEVICE_KEY='my-money-manager-device-id';
+const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=`device-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;localStorage.setItem(DEVICE_KEY,id);}return id;};
+const save=()=>{state._updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(state));void syncMonthlyReminder(false);scheduleDriveSync();};
 const num=v=>Math.max(0,Number(v)||0);
 const money=n=>`${Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${state.currency}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,7 +67,8 @@ function render(){
   </section>
   <section class="panel"><div class="section-head"><div><h2>7. ${t('Transfer history','سجل التحويلات')}</h2><p>${t('Keep a simple record of the monthly transfers you confirm.','سجل التحويلات الشهرية التي تؤكد تنفيذها.')}</p></div></div>${state.history.length?`<div class="history">${state.history.slice().reverse().map(h=>`<div class="history-row"><span>${esc(h.date)}<small>${h.type==='bill-payment'?`${t('Bill payment','سداد فاتورة')}: ${esc(h.name)}`:t('Recorded monthly transfer','تم تسجيل تحويل شهري')}</small></span><b>${money(h.total)}</b></div>`).join('')}</div>`:`<p class="empty">${t('No transfers recorded yet.','لم يتم تسجيل تحويلات بعد.')}</p>`}</section>
   <section class="panel"><div class="section-head"><div><h2>8. ${t('Monthly transfer reminder','تذكير التحويل الشهري')}</h2><p>${t('Get a phone notification on day 1 with the latest total transfer amount.','استلم إشعارًا على الهاتف في اليوم الأول من كل شهر يتضمن إجمالي مبلغ التحويل المحدّث.')}</p></div></div><label class="reminder-setting"><span>${t('Enable monthly notification','تفعيل إشعار شهري')}</span><input id="monthlyReminderEnabled" type="checkbox" ${state.monthlyReminderEnabled?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="monthlyReminderTime" type="time" value="${esc(state.monthlyReminderTime||'09:00')}"></label><div class="hint">${t('Scheduled for the 1st day of every month. The amount is refreshed whenever you update the app. Android notification permission is required.','مجدول لليوم الأول من كل شهر. يتم تحديث المبلغ عند تعديل بيانات التطبيق. يلزم السماح بإشعارات Android.')}</div></section>
-  <section class="panel"><div class="section-head"><div><h2>9. ${t('Backup & restore','النسخ الاحتياطي والاستعادة')}</h2><p>${t('Export a backup file or restore your saved data on another phone.','صدّر نسخة احتياطية أو استعد بياناتك على هاتف آخر.')}</p></div></div><div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div></section>
+  <section class="panel drive-panel"><div class="section-head"><div><h2>9. ☁ ${t('Google Drive two-way sync','مزامنة ثنائية الاتجاه مع Google Drive')}</h2><p>${t('Keep this phone and your other devices in sync using your private Google Drive app data.','زامن هذا الهاتف وأجهزتك الأخرى باستخدام بيانات التطبيق الخاصة في Google Drive.')}</p></div></div><div class="drive-status"><span class="drive-dot ${state.googleDriveConnected?'connected':''}"></span><span>${state.googleDriveConnected?`${t('Connected as','متصل باسم')} ${esc(state.googleDriveEmail||'Google account')}`:t('Not connected','غير متصل')}</span></div><label>${t('Google Web OAuth Client ID','معرّف عميل OAuth للويب من Google')}<input id="googleDriveClientId" type="text" autocomplete="off" placeholder="123456789-abc.apps.googleusercontent.com" value="${esc(state.googleDriveClientId||'')}"></label><div class="hint">${t('Create a Web OAuth client in Google Cloud, enable the Google Drive API, and configure the Android OAuth client for this app package and signing certificate. Never enter a client secret here.','أنشئ معرّف OAuth للويب في Google Cloud، وفعّل Google Drive API، واضبط عميل Android لحزمة التطبيق وبصمة شهادة التوقيع. لا تدخل سر العميل هنا.')}</div><div class="hero-actions drive-actions"><button class="primary" id="connectGoogleDrive">${state.googleDriveConnected?t('Reconnect Google','إعادة الاتصال بـ Google'):t('Connect Google Drive','ربط Google Drive')}</button><button class="add" id="syncGoogleDrive" ${state.googleDriveConnected?'':'disabled'}>${t('Sync now','مزامنة الآن')}</button>${state.googleDriveConnected?`<button class="danger-outline" id="disconnectGoogleDrive">${t('Disconnect','قطع الاتصال')}</button>`:''}</div><p class="hint" id="driveSyncInfo">${state.googleDriveLastSync?`${t('Last successful sync','آخر مزامنة ناجحة')}: ${esc(state.googleDriveLastSync)}`:t('After connecting, the app syncs when opened, resumed, and after you make changes.','بعد الربط، تتم المزامنة عند فتح التطبيق والعودة إليه وبعد إجراء التغييرات.')}</p></section>
+  <section class="panel"><div class="section-head"><div><h2>10. ${t('Backup & restore','النسخ الاحتياطي والاستعادة')}</h2><p>${t('Export a backup file or restore your saved data on another phone.','صدّر نسخة احتياطية أو استعد بياناتك على هاتف آخر.')}</p></div></div><div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div></section>
   <section class="footer-actions"><button class="primary wide" id="recordTransfer2">✓ ${t("Record this month's transfer",'تسجيل تحويل هذا الشهر')}</button><button class="danger-outline" id="reset">${t('Reset all app data','إعادة ضبط بيانات التطبيق')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
  </main>`; bind();
 }
@@ -110,6 +117,10 @@ function bind(){
  ['recordTransfer','recordTransfer2'].forEach(id=>document.querySelector('#'+id).onclick=record);
  document.querySelector('#shareWhatsApp').onclick=shareWhatsApp;
  document.querySelector('#driveBackup').onclick=shareDriveBackup;
+ document.querySelector('#googleDriveClientId').onchange=e=>{state.googleDriveClientId=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(state));};
+ document.querySelector('#connectGoogleDrive').onclick=connectGoogleDrive;
+ document.querySelector('#syncGoogleDrive').onclick=()=>syncGoogleDrive(true);
+ const disconnectButton=document.querySelector('#disconnectGoogleDrive');if(disconnectButton)disconnectButton.onclick=disconnectGoogleDrive;
  document.querySelector('#monthlyReminderEnabled').onchange=e=>{state.monthlyReminderEnabled=e.target.checked;save();if(state.monthlyReminderEnabled)void syncMonthlyReminder(true);};
  document.querySelector('#monthlyReminderTime').onchange=e=>{state.monthlyReminderTime=e.target.value||'09:00';save()};
  document.querySelector('#exportData').onclick=exportBackup;document.querySelector('#importButton').onclick=()=>document.querySelector('#importFile').click();document.querySelector('#importFile').onchange=importBackup;
@@ -120,6 +131,104 @@ function record(){const monthKey=todayISO().slice(0,7);if(state.history.some(h=>
 function monthlyMessage(){const lines=[t('MY MONTHLY MONEY PLAN','خطة مصروفاتي الشهرية'),`${t('Salary','الراتب')}: ${money(state.salary)}`,`${t('Bills','الفواتير')} (${state.bills.length}):`];state.bills.forEach(b=>lines.push(`• ${categories[b.category]||'📄'} ${b.name}: ${money(billReserve(b))} ${t('per month','شهريًا')} (${frequencyLabel(b.frequencyMonths)})`));lines.push(`${t('Installments','الأقساط')}: ${money(installmentMonthly())}`,`${t('Emergency fund','صندوق الطوارئ')}: ${money(emergencyMonthly())}`,`${t('Extra savings','الادخار الإضافي')}: ${money(extraMonthly())}`,`${t('TOTAL TO TRANSFER','إجمالي التحويل')}: ${money(totalTransfer())}`,`${t('Available to spend','المتاح للصرف')}: ${money(spendable())}`);return lines.join('\n');}
 function shareWhatsApp(){const url=`https://wa.me/?text=${encodeURIComponent(monthlyMessage())}`;window.open(url,'_blank','noopener');}
 async function shareDriveBackup(){const file=new File([JSON.stringify(state,null,2)],`my-money-manager-backup-${todayISO()}.json`,{type:'application/json'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({title:'My Money Manager backup',text:t('Save this backup to Google Drive.','احفظ هذه النسخة الاحتياطية في Google Drive.'),files:[file]});}catch(e){if(e.name!=='AbortError')alert(t('Sharing was not available. Use Export backup, then upload the file to Google Drive.','المشاركة غير متاحة. استخدم تصدير النسخة ثم ارفع الملف إلى Google Drive.'));}}else{exportBackup();alert(t('Backup file downloaded. Open Google Drive and upload this JSON file. This is a manual backup, not automatic sync.','تم تنزيل النسخة الاحتياطية. افتح Google Drive وارفع ملف JSON يدويًا. هذه نسخة يدوية وليست مزامنة تلقائية.'));}}
+
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const DRIVE_FILE_NAME='my-money-manager-sync.json';
+function scheduleDriveSync(){
+ if(!state.googleDriveConnected||!state.googleDriveClientId||!navigator.onLine)return;
+ clearTimeout(driveSyncTimer);driveSyncTimer=setTimeout(()=>{void syncGoogleDrive(false);},1800);
+}
+function cloudPayload(){
+ const {googleDriveClientId,googleDriveConnected,googleDriveEmail,googleDriveFileId,googleDriveLastSync,googleDriveStatus,...data}=state;
+ return {schemaVersion:1,updatedAt:Number(state._updatedAt)||Date.now(),deviceId:getDeviceId(),data};
+}
+async function initializeGoogleAuth(){
+ if(!state.googleDriveClientId)throw new Error(t('Enter your Google Web OAuth Client ID first.','أدخل معرّف OAuth للويب من Google أولاً.'));
+ GoogleAuth.initialize({clientId:state.googleDriveClientId,scopes:['profile','email',DRIVE_SCOPE],grantOfflineAccess:false});
+}
+async function connectGoogleDrive(){
+ const input=document.querySelector('#googleDriveClientId');state.googleDriveClientId=(input?.value||state.googleDriveClientId||'').trim();
+ if(!state.googleDriveClientId){alert(t('Enter your Google Web OAuth Client ID first.','أدخل معرّف OAuth للويب من Google أولاً.'));return;}
+ try{
+  await initializeGoogleAuth();
+  const user=await GoogleAuth.signIn();
+  driveAccessToken=user?.authentication?.accessToken||user?.accessToken||'';
+  if(!driveAccessToken)throw new Error(t('Google did not return a Drive access token. Check the Drive appData scope and OAuth setup.','لم تُرجع Google رمز وصول إلى Drive. تحقق من نطاق appData وإعداد OAuth.'));
+  state.googleDriveConnected=true;state.googleDriveEmail=user.email||user.name||'';state.googleDriveStatus='connected';localStorage.setItem(KEY,JSON.stringify(state));render();
+  await syncGoogleDrive(true);
+ }catch(error){console.error(error);alert(`${t('Google Drive connection failed','فشل الاتصال بـ Google Drive')}: ${error?.message||error}`);}
+}
+async function disconnectGoogleDrive(){
+ try{await GoogleAuth.signOut();}catch{}
+ driveAccessToken='';state.googleDriveConnected=false;state.googleDriveEmail='';state.googleDriveFileId='';state.googleDriveStatus='disconnected';localStorage.setItem(KEY,JSON.stringify(state));render();
+}
+async function getDriveAccessToken(){
+ if(driveAccessToken)return driveAccessToken;
+ await initializeGoogleAuth();
+ try{const refreshed=await GoogleAuth.refresh();driveAccessToken=refreshed?.authentication?.accessToken||refreshed?.accessToken||'';}catch{}
+ if(!driveAccessToken)throw new Error(t('Google session expired. Tap Connect Google Drive again.','انتهت جلسة Google. اضغط ربط Google Drive مرة أخرى.'));
+ return driveAccessToken;
+}
+async function driveRequest(url,options={}){
+ const token=await getDriveAccessToken();
+ const response=await fetch(url,{...options,headers:{Authorization:`Bearer ${token}`,...(options.headers||{})}});
+ if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||'';}catch{}throw new Error(detail||`Google Drive API error (${response.status})`);}
+ return response.status===204?null:response.json();
+}
+async function findDriveSyncFile(){
+ const q=encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+ const result=await driveRequest(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`);
+ return result.files?.[0]||null;
+}
+async function createDriveSyncFile(payload){
+ const boundary='-------MyMoneyManagerV4Boundary';
+ const metadata={name:DRIVE_FILE_NAME,mimeType:'application/json',parents:['appDataFolder']};
+ const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`;
+ return driveRequest('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime',{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${boundary}`},body});
+}
+async function updateDriveSyncFile(fileId,payload){
+ return driveRequest(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+}
+async function readDriveSyncFile(fileId){
+ const token=await getDriveAccessToken();
+ const response=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,{headers:{Authorization:`Bearer ${token}`}});
+ if(!response.ok)throw new Error(`Unable to download Drive data (${response.status})`);
+ return response.json();
+}
+async function syncGoogleDrive(showResult=false){
+ if(driveSyncBusy||!state.googleDriveConnected||!navigator.onLine)return;
+ driveSyncBusy=true;state.googleDriveStatus='syncing';
+ const info=document.querySelector('#driveSyncInfo');if(info)info.textContent=t('Synchronizing…','جارٍ إجراء المزامنة…');
+ try{
+  const file=await findDriveSyncFile();
+  const local=cloudPayload();
+  if(!file){const created=await createDriveSyncFile(local);state.googleDriveFileId=created.id;}
+  else{
+   state.googleDriveFileId=file.id;
+   const remote=await readDriveSyncFile(file.id);
+   if(!remote||remote.schemaVersion!==1||!remote.data)throw new Error(t('The cloud sync file is not a valid My Money Manager backup.','ملف المزامنة السحابي ليس نسخة صالحة من مدير أموالي.'));
+   const localTime=Number(local.updatedAt)||0,remoteTime=Number(remote.updatedAt)||0;
+   const lastSyncAt=Number(state.googleDriveLastSyncAt)||0;
+   const changedOnBothDevices=lastSyncAt>0&&localTime>lastSyncAt&&remoteTime>lastSyncAt;
+   const chooseCloud=remoteTime>localTime||(changedOnBothDevices&&confirm(t('Both this phone and Google Drive changed since the last sync. Press OK to use the cloud copy, or Cancel to keep this phone and upload its copy.','تم تعديل البيانات على هذا الهاتف وفي Google Drive منذ آخر مزامنة. اضغط موافق لاستخدام نسخة السحابة، أو إلغاء للاحتفاظ بنسخة الهاتف ورفعها.')));
+   if(chooseCloud){
+    const cloud=migrate(remote.data);
+    const connection={googleDriveClientId:state.googleDriveClientId,googleDriveConnected:true,googleDriveEmail:state.googleDriveEmail,googleDriveFileId:file.id,googleDriveLastSync:'',googleDriveLastSyncAt:0,googleDriveStatus:'syncing'};
+    state={...cloud,...connection,_updatedAt:remoteTime};
+    localStorage.setItem(KEY,JSON.stringify(state));
+    render();
+   }else if(localTime>remoteTime||changedOnBothDevices){await updateDriveSyncFile(file.id,local);}
+  }
+  state.googleDriveStatus='synced';state.googleDriveLastSync=new Date().toLocaleString(state.language==='ar'?'ar-SA':'en-US');state.googleDriveLastSyncAt=Date.now();
+  localStorage.setItem(KEY,JSON.stringify(state));
+  const updated=document.querySelector('#driveSyncInfo');if(updated)updated.textContent=`${t('Last successful sync','آخر مزامنة ناجحة')}: ${state.googleDriveLastSync}`;
+  if(showResult)alert(t('Google Drive sync completed. Your latest data is backed up.','اكتملت المزامنة مع Google Drive وتم حفظ أحدث بياناتك.'));
+ }catch(error){
+  state.googleDriveStatus='error';const updated=document.querySelector('#driveSyncInfo');if(updated)updated.textContent=`${t('Sync failed','فشلت المزامنة')}: ${error?.message||error}`;
+  if(showResult)alert(`${t('Google Drive sync failed','فشلت المزامنة مع Google Drive')}: ${error?.message||error}`);
+ }finally{driveSyncBusy=false;}
+}
+
 function exportBackup(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`my-money-manager-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);}
 function importBackup(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=migrate(JSON.parse(reader.result));if(!confirm(t('Replace the current app data with this backup?','استبدال بيانات التطبيق الحالية بهذه النسخة الاحتياطية؟')))return;state=imported;save();render();alert(t('Backup restored successfully.','تمت استعادة النسخة الاحتياطية بنجاح.'));}catch{alert(t('This backup file is not valid.','ملف النسخة الاحتياطية غير صالح.'));}};reader.readAsText(file);e.target.value='';}
 async function syncMonthlyReminder(requestPermission=false){
@@ -144,3 +253,7 @@ async function syncMonthlyReminder(requestPermission=false){
 }
 render();
 void syncMonthlyReminder(true);
+if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.googleDriveConnected)void syncGoogleDrive(false);});
+window.addEventListener('focus',()=>{if(state.googleDriveConnected)void syncGoogleDrive(false);});
+window.addEventListener('online',()=>{if(state.googleDriveConnected)void syncGoogleDrive(false);});
