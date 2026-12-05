@@ -11,8 +11,8 @@
         "https://www.googleapis.com/auth/drive.appdata"
       ],
       "forceCodeForRefreshToken": false,
-      "androidClientId": "YOUR_ANDROID_OAUTH_CLIENT_ID.apps.googleusercontent.com",
-      "serverClientId": "YOUR_WEB_OAUTH_CLIENT_ID.apps.googleusercontent.com"
+      "androidClientId": "537060919598-d51ulbg5h98qt2oai8gclgsspf7l4kfd.apps.googleusercontent.com",
+      "serverClientId": "537060919598-soihb0tcl53ofrr8rl38uq597rnuqrba.apps.googleusercontent.com"
     }
   }
 }
