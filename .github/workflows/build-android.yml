@@ -34,7 +34,11 @@ jobs:
         run: npx cap add android
 
       - name: Generate Android launcher icons
-        run: npx capacitor-assets generate --android
+        run: |
+          mkdir -p assets
+          if [ -f assests/icon.png ]; then cp assests/icon.png assets/icon.png; fi
+          test -f assets/icon.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#043229' --iconBackgroundColorDark '#043229'
 
       - name: Sync Capacitor
         run: npx cap sync android
