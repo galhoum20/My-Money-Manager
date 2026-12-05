@@ -2,7 +2,7 @@ import './style.css';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
-import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
 const KEY = 'my-money-manager-v3';
@@ -89,6 +89,15 @@ function render(){
 }
 const pencilSvg='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 function billHint(b){return `${t('Each payment','كل دفعة')}: <b>${money(billInstallment(b))}</b> · ${frequencyLabel(billFreq(b))} (${billCount(b)}× ${t('per year','في السنة')}) · ${t('Save monthly','الادخار الشهري')}: <b>${money(billReserve(b))}</b>`;}
+const expandedSchedules=new Set();
+const chevronSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function scheduleRowHtml(r){return `<label class="schedule-row ${r.paid?'is-paid':''}"><span class="sch-date">${esc(r.date)}<small>${r.paid?t('Paid','تم السداد'):t('Due','مستحقة')}</small></span><b>${money(r.amount)}</b><span class="switch"><input type="checkbox" data-paid-toggle="${esc(r.date)}" ${r.paid?'checked':''} aria-label="${t('Paid','تم السداد')} ${esc(r.date)}"><i></i></span></label>`;}
+function scheduleBlock(id,rows){
+ if(!rows.length)return '';
+ const open=expandedSchedules.has(id),next=rows.find(r=>!r.paid),shown=open?rows:[next||rows[rows.length-1]];
+ return `<div class="schedule">${shown.map(scheduleRowHtml).join('')}</div>${rows.length>1?`<button class="expand-btn ${open?'open':''}" data-expand="${id}" aria-expanded="${open}" aria-label="${open?t('Hide other payments','إخفاء باقي الدفعات'):t('Show all payments','عرض كل الدفعات')}">${chevronSvg}</button>`:''}`;
+}
+function wireExpand(el,id){const b=el.querySelector('[data-expand]');if(b)b.onclick=()=>{if(expandedSchedules.has(id))expandedSchedules.delete(id);else expandedSchedules.add(id);const y=window.scrollY;render();window.scrollTo(0,y);};}
 function focusNew(id){setTimeout(()=>{const el=document.querySelector(`.entry[data-id="${id}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},60);}
 function billCard(b){
  return editingBills.has(b.id)?billEditCard(b):billViewCard(b);
@@ -99,7 +108,7 @@ function billViewCard(b){
   <div class="bill-view-head"><span class="bill-icon">${categories[b.category]||'📄'}</span><div class="bill-view-title"><strong>${esc(b.name)}</strong><small>${categoryLabel(b.category)} · ${frequencyLabel(billFreq(b))}</small></div><button class="edit-pencil" data-edit="${b.id}" aria-label="${t('Edit bill','تعديل الفاتورة')}">${pencilSvg}</button></div>
   <div class="bill-stats"><div><small>${t('Yearly total','الإجمالي السنوي')}</small><b>${money(b.annual)}</b></div><div><small>${t('Each payment','كل دفعة')}</small><b>${money(billInstallment(b))}</b></div><div class="save-stat"><small>${t('Save monthly','ادخر شهريًا')}</small><b>${money(billReserve(b))}</b></div></div>
   <div class="schedule-title"><strong>${t('Payment schedule','جدول السداد')}</strong><small>${paidCount}/${rows.length} ${t('paid','مدفوعة')}${next?` · ${t('Next','التالية')}: ${esc(next.date)}`:` · ✓ ${t('All paid','تم سداد الكل')}`}</small></div>
-  <div class="schedule">${rows.map(r=>`<label class="schedule-row ${r.paid?'is-paid':''}"><span class="sch-date">${esc(r.date)}<small>${r.paid?t('Paid','تم السداد'):t('Due','مستحقة')}</small></span><b>${money(r.amount)}</b><span class="switch"><input type="checkbox" data-paid-toggle="${esc(r.date)}" ${r.paid?'checked':''} aria-label="${t('Paid','تم السداد')} ${esc(r.date)}"><i></i></span></label>`).join('')}</div>
+  ${scheduleBlock(b.id,rows)}
  </div>`;
 }
 function billEditCard(b){
@@ -131,7 +140,7 @@ function installmentViewCard(x){
   <div class="bill-view-head"><span class="bill-icon">💳</span><div class="bill-view-title"><strong>${esc(x.name)}</strong><small>${t('Monthly installment','قسط شهري')} · ${rows.length} ${t('payments','دفعات')}</small></div><button class="edit-pencil" data-edit="${x.id}" aria-label="${t('Edit installment','تعديل القسط')}">${pencilSvg}</button></div>
   <div class="bill-stats"><div><small>${t('Monthly payment','القسط الشهري')}</small><b>${money(x.amount)}</b></div><div><small>${t('Total','الإجمالي')}</small><b>${money(num(x.amount)*rows.length)}</b></div><div class="save-stat"><small>${t('Remaining','المتبقي')}</small><b>${money(remaining)}</b></div></div>
   <div class="schedule-title"><strong>${t('Payment schedule','جدول السداد')}</strong><small>${paidCount}/${rows.length} ${t('paid','مدفوعة')}${next?` · ${t('Next','التالية')}: ${esc(next.date)}`:rows.length?` · ✓ ${t('Completed','مكتمل')}`:''}</small></div>
-  <div class="schedule">${rows.map(r=>`<label class="schedule-row ${r.paid?'is-paid':''}"><span class="sch-date">${esc(r.date)}<small>${r.paid?t('Paid','تم السداد'):t('Due','مستحقة')}</small></span><b>${money(r.amount)}</b><span class="switch"><input type="checkbox" data-paid-toggle="${esc(r.date)}" ${r.paid?'checked':''} aria-label="${t('Paid','تم السداد')} ${esc(r.date)}"><i></i></span></label>`).join('')}</div>
+  ${scheduleBlock(x.id,rows)}
  </div>`;
 }
 function installmentEditCard(x){
@@ -169,7 +178,7 @@ function bind(){
   el.querySelector('[data-save-bill]').onclick=()=>{editingBills.delete(id);save();render()};
  });
  document.querySelectorAll('.entry[data-type="bill-view"]').forEach(el=>{const id=Number(el.dataset.id),item=state.bills.find(x=>x.id===id);if(!item)return;
-  el.querySelector('[data-edit]').onclick=()=>{editingBills.add(id);render()};
+  el.querySelector('[data-edit]').onclick=()=>{editingBills.add(id);render()};wireExpand(el,id);
   el.querySelectorAll('[data-paid-toggle]').forEach(cb=>cb.onchange=e=>toggleBillPaid(item,cb.dataset.paidToggle,e.target.checked));
  });
  document.querySelectorAll('.entry[data-type="installment"]').forEach(el=>{const id=Number(el.dataset.id),item=state.installments.find(x=>x.id===id);if(!item)return;
@@ -183,7 +192,7 @@ function bind(){
   el.querySelector('[data-save-installment]').onclick=()=>{editingBills.delete(id);save();render()};
  });
  document.querySelectorAll('.entry[data-type="installment-view"]').forEach(el=>{const id=Number(el.dataset.id),item=state.installments.find(x=>x.id===id);if(!item)return;
-  el.querySelector('[data-edit]').onclick=()=>{editingBills.add(id);render()};
+  el.querySelector('[data-edit]').onclick=()=>{editingBills.add(id);render()};wireExpand(el,id);
   el.querySelectorAll('[data-paid-toggle]').forEach(cb=>cb.onchange=e=>toggleInstallmentPaid(item,cb.dataset.paidToggle,e.target.checked));
  });
  document.querySelectorAll('[data-hfilter]').forEach(b=>b.onclick=()=>{historyFilter=b.dataset.hfilter;const y=window.scrollY;render();window.scrollTo(0,y);});
@@ -212,7 +221,7 @@ function toggleInstallmentPaid(x,date,checked){const row=installmentSchedule(x).
 function record(){const monthKey=todayISO().slice(0,7);if(state.history.some(h=>h.monthKey===monthKey)){alert(t('A monthly transfer has already been recorded for this calendar month.','تم تسجيل تحويل هذا الشهر بالفعل.'));return;}if(spendable()<0){alert(t('Your allocations exceed your salary. Adjust them before recording a transfer.','المخصصات أعلى من الراتب. عدّلها قبل تسجيل التحويل.'));return;}const allocation={bills:billMonthly(),installments:installmentMonthly(),emergency:emergencyMonthly(),extra:extraMonthly()};state.bills.forEach(b=>{b.balance=num(b.balance)+billReserve(b)});state.balances.bills+=allocation.bills;state.balances.installments+=allocation.installments;state.balances.emergency+=allocation.emergency;state.balances.extra+=allocation.extra;state.history.push({date:todayISO(),monthKey,total:totalTransfer(),allocation});save();render();alert(t('Transfer recorded. Fund balances updated.','تم تسجيل التحويل وتحديث أرصدة الصناديق.'));}
 function monthlyMessage(){const lines=[t('MY MONTHLY MONEY PLAN','خطة مصروفاتي الشهرية'),`${t('Salary','الراتب')}: ${money(state.salary)}`,`${t('Bills','الفواتير')} (${state.bills.length}):`];state.bills.forEach(b=>lines.push(`• ${categories[b.category]||'📄'} ${b.name}: ${money(billReserve(b))} ${t('per month','شهريًا')} (${frequencyLabel(b.frequencyMonths)})`));lines.push(`${t('Installments','الأقساط')}: ${money(installmentMonthly())}`,`${t('Emergency fund','صندوق الطوارئ')}: ${money(emergencyMonthly())}`,`${t('Extra savings','الادخار الإضافي')}: ${money(extraMonthly())}`,`${t('TOTAL TO TRANSFER','إجمالي التحويل')}: ${money(totalTransfer())}`,`${t('Available to spend','المتاح للصرف')}: ${money(spendable())}`);return lines.join('\n');}
 function shareWhatsApp(){const url=`https://wa.me/?text=${encodeURIComponent(monthlyMessage())}`;window.open(url,'_blank','noopener');}
-async function shareDriveBackup(){const file=new File([JSON.stringify(state,null,2)],`my-money-manager-backup-${todayISO()}.json`,{type:'application/json'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({title:'My Money Manager backup',text:t('Save this backup to Google Drive.','احفظ هذه النسخة الاحتياطية في Google Drive.'),files:[file]});}catch(e){if(e.name!=='AbortError')alert(t('Sharing was not available. Use Export backup, then upload the file to Google Drive.','المشاركة غير متاحة. استخدم تصدير النسخة ثم ارفع الملف إلى Google Drive.'));}}else{exportBackup();alert(t('Backup file downloaded. Open Google Drive and upload this JSON file. This is a manual backup, not automatic sync.','تم تنزيل النسخة الاحتياطية. افتح Google Drive وارفع ملف JSON يدويًا. هذه نسخة يدوية وليست مزامنة تلقائية.'));}}
+async function shareDriveBackup(){await exportBackup();}
 
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.appdata';
 const DRIVE_FILE_NAME='my-money-manager-sync.json';
@@ -374,7 +383,17 @@ async function exportExcel(){
   }else{XLSX.writeFile(wb,fileName);}
  }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('Excel export failed','فشل تصدير Excel')}: ${error?.message||error}`);}
 }
-function exportBackup(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`my-money-manager-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);}
+async function saveAndShareFile(fileName,data,title){
+ const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Cache,encoding:Encoding.UTF8});
+ await Share.share({title:fileName,dialogTitle:title,files:[saved.uri]});
+}
+async function exportBackup(){
+ const json=JSON.stringify(state,null,2),name=`my-money-manager-backup-${todayISO()}.json`;
+ try{
+  if(Capacitor.isNativePlatform()){await saveAndShareFile(name,json,t('Save the backup file','احفظ ملف النسخة الاحتياطية'));}
+  else{const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+ }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('Backup export failed','فشل تصدير النسخة الاحتياطية')}: ${error?.message||error}`);}
+}
 function importBackup(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=migrate(JSON.parse(reader.result));if(!confirm(t('Replace the current app data with this backup?','استبدال بيانات التطبيق الحالية بهذه النسخة الاحتياطية؟')))return;state=imported;save();render();alert(t('Backup restored successfully.','تمت استعادة النسخة الاحتياطية بنجاح.'));}catch{alert(t('This backup file is not valid.','ملف النسخة الاحتياطية غير صالح.'));}};reader.readAsText(file);e.target.value='';}
 async function syncMonthlyReminder(requestPermission=false){
  if(!Capacitor.isNativePlatform())return;

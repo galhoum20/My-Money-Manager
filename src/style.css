@@ -14,3 +14,5 @@
 [dir=rtl] .switch i::after{left:auto;right:3px}[dir=rtl] .switch input:checked+i::after{transform:translateX(-20px)}
 
 .pill-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pill{background:#eef1f6;color:#4a5568;border:none;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}.pill.active{background:#16845f;color:#fff}
+
+.expand-btn{display:grid;place-items:center;margin:6px auto 0;width:40px;height:26px;padding:0;background:#eef1f6;color:#8b95a5;border:none;border-radius:999px}.expand-btn svg{transition:transform .2s}.expand-btn.open svg{transform:rotate(180deg)}.expand-btn:active{background:#e1e6ee}
