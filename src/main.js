@@ -8,10 +8,11 @@ const oldKeys = ['my-money-manager-v2','my-money-manager-v1'];
 const localISO = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const todayISO = () => localISO();
 const addMonths = (iso, months) => { const d = new Date(`${iso}T12:00:00`); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+months); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return localISO(d); };
-const defaults = { salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:'',googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
+const DEFAULT_GOOGLE_CLIENT_ID='537060919598-soihb0tcl53ofrr8rl38uq597rnuqrba.apps.googleusercontent.com';
+const defaults = { salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
 const categories = {home:'🏠',car:'🚗',school:'🎓',utilities:'💡',insurance:'🛡️',subscription:'📱',health:'🩺',other:'📄'};
 function migrate(raw={}) {
- const s={...structuredClone(defaults),...raw}; s.balances={...defaults.balances,...(raw.balances||{})};
+ const s={...structuredClone(defaults),...raw}; s.balances={...defaults.balances,...(raw.balances||{})}; if(!String(s.googleDriveClientId||'').trim())s.googleDriveClientId=DEFAULT_GOOGLE_CLIENT_ID;
  s.bills=(raw.bills||[]).map(b=>{const f=Math.max(1,Math.floor(Number(b.frequencyMonths)||12));const annual=b.annual!==undefined?(Number(b.annual)||0):(Number(b.amount)||0)*12/f;return {id:b.id??Date.now()+Math.random(),name:b.name||'Bill',category:b.category||'other',annual,frequencyMonths:f,firstDueDate:b.firstDueDate||b.nextDueDate||todayISO(),balance:Number(b.balance)||0,paid:(b.paid&&typeof b.paid==='object')?b.paid:{},payments:Array.isArray(b.payments)?b.payments:[]};});
  s.installments=(raw.installments||[]).map(x=>({...x,months:Math.max(0,Math.floor(Number(x.months)||0)),amount:Number(x.amount)||0}));
  s.nextId=Math.max(Number(s.nextId)||1,...s.bills.map(x=>Number(x.id)+1),...s.installments.map(x=>Number(x.id)+1)); return s;
@@ -80,6 +81,7 @@ function render(){
 }
 const pencilSvg='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 function billHint(b){return `${t('Each payment','كل دفعة')}: <b>${money(billInstallment(b))}</b> · ${frequencyLabel(billFreq(b))} (${billCount(b)}× ${t('per year','في السنة')}) · ${t('Save monthly','الادخار الشهري')}: <b>${money(billReserve(b))}</b>`;}
+function focusNew(id){setTimeout(()=>{const el=document.querySelector(`.entry[data-id="${id}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},60);}
 function billCard(b){
  return editingBills.has(b.id)?billEditCard(b):billViewCard(b);
 }
@@ -115,10 +117,10 @@ function bind(){
  document.querySelector('#salary').onchange=e=>{state.salary=num(e.target.value);save();render()};
  document.querySelector('#editSalary').onclick=()=>{document.querySelector('#salary').focus();document.querySelector('#salary').scrollIntoView({behavior:'smooth',block:'center'})};
  ['emergencyMonthly','emergencyYearly','extraMonthly','extraYearly'].forEach(id=>document.querySelector('#'+id).onchange=e=>{state[id]=num(e.target.value);save();render()});
- const addBill=()=>{const id=state.nextId++;state.bills.push({id,name:t('New bill','فاتورة جديدة'),category:'other',annual:0,frequencyMonths:12,firstDueDate:todayISO(),balance:0,paid:{},payments:[]});editingBills.add(id);save();render();};
+ const addBill=()=>{const id=state.nextId++;state.bills.unshift({id,name:t('New bill','فاتورة جديدة'),category:'other',annual:0,frequencyMonths:12,firstDueDate:todayISO(),balance:0,paid:{},payments:[]});editingBills.add(id);save();render();focusNew(id);};
  document.querySelector('#addBill').onclick=addBill;document.querySelector('#overviewAdd').onclick=addBill;
  document.querySelector('#toggleOverview').onclick=()=>{state.showBillOverview=!state.showBillOverview;save();render()};
- document.querySelector('#addInstallment').onclick=()=>{state.installments.push({id:state.nextId++,name:t('New installment','قسط جديد'),amount:0,months:1});save();render()};
+ document.querySelector('#addInstallment').onclick=()=>{const id=state.nextId++;state.installments.unshift({id,name:t('New installment','قسط جديد'),amount:0,months:1});save();render();focusNew(id);};
  document.querySelectorAll('.entry[data-type="bill"]').forEach(el=>{const id=Number(el.dataset.id),item=state.bills.find(x=>x.id===id);if(!item)return;
   el.querySelector('.name').onchange=e=>{item.name=e.target.value;save();render()};el.querySelector('.category').onchange=e=>{item.category=e.target.value;save();render()};
   const hint=el.querySelector('.bill-hint');
@@ -174,7 +176,7 @@ async function initializeGoogleAuth(){
  GoogleAuth.initialize({clientId:state.googleDriveClientId,scopes:['profile','email',DRIVE_SCOPE],grantOfflineAccess:false});
 }
 async function connectGoogleDrive(){
- const input=document.querySelector('#googleDriveClientId');state.googleDriveClientId=(input?.value||state.googleDriveClientId||'').trim();
+ const input=document.querySelector('#googleDriveClientId');state.googleDriveClientId=(input?.value||state.googleDriveClientId||DEFAULT_GOOGLE_CLIENT_ID).trim();
  if(!state.googleDriveClientId){alert(t('Enter your Google Web OAuth Client ID first.','أدخل معرّف OAuth للويب من Google أولاً.'));return;}
  try{
   await initializeGoogleAuth();
