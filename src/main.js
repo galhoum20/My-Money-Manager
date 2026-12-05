@@ -140,7 +140,7 @@ function scheduleDriveSync(){
 }
 function cloudPayload(){
  const {googleDriveClientId,googleDriveConnected,googleDriveEmail,googleDriveFileId,googleDriveLastSync,googleDriveStatus,...data}=state;
- return {schemaVersion:1,updatedAt:Number(state._updatedAt)||Date.now(),deviceId:getDeviceId(),data};
+ return {schemaVersion:1,updatedAt:Number(state._updatedAt)||0,deviceId:getDeviceId(),data};
 }
 async function initializeGoogleAuth(){
  if(!state.googleDriveClientId)throw new Error(t('Enter your Google Web OAuth Client ID first.','أدخل معرّف OAuth للويب من Google أولاً.'));
@@ -156,22 +156,35 @@ async function connectGoogleDrive(){
   if(!driveAccessToken)throw new Error(t('Google did not return a Drive access token. Check the Drive appData scope and OAuth setup.','لم تُرجع Google رمز وصول إلى Drive. تحقق من نطاق appData وإعداد OAuth.'));
   state.googleDriveConnected=true;state.googleDriveEmail=user.email||user.name||'';state.googleDriveStatus='connected';localStorage.setItem(KEY,JSON.stringify(state));render();
   await syncGoogleDrive(true);
- }catch(error){console.error(error);alert(`${t('Google Drive connection failed','فشل الاتصال بـ Google Drive')}: ${error?.message||error}`);}
+ }catch(error){console.error(error);
+  const raw=String(error?.message||error?.code||error);
+  const hint=/(^|\D)(10|12500|12501)(\D|$)/.test(raw)?`\n\n${t('Google rejected this app build. The Android OAuth client SHA-1 must match the key that signed this APK.','رفضت Google نسخة التطبيق هذه. يجب أن تطابق بصمة SHA-1 في عميل Android مفتاح توقيع هذا الـ APK.')}`:'';
+  alert(`${t('Google Drive connection failed','فشل الاتصال بـ Google Drive')}: ${raw}${hint}`);}
 }
 async function disconnectGoogleDrive(){
  try{await GoogleAuth.signOut();}catch{}
  driveAccessToken='';state.googleDriveConnected=false;state.googleDriveEmail='';state.googleDriveFileId='';state.googleDriveStatus='disconnected';localStorage.setItem(KEY,JSON.stringify(state));render();
 }
-async function getDriveAccessToken(){
- if(driveAccessToken)return driveAccessToken;
+async function getDriveAccessToken(forceRefresh=false){
+ if(driveAccessToken&&!forceRefresh)return driveAccessToken;
+ driveAccessToken='';
  await initializeGoogleAuth();
  try{const refreshed=await GoogleAuth.refresh();driveAccessToken=refreshed?.authentication?.accessToken||refreshed?.accessToken||'';}catch{}
+ if(!driveAccessToken){
+  try{const user=await GoogleAuth.signIn();driveAccessToken=user?.authentication?.accessToken||user?.accessToken||'';}catch{}
+ }
  if(!driveAccessToken)throw new Error(t('Google session expired. Tap Connect Google Drive again.','انتهت جلسة Google. اضغط ربط Google Drive مرة أخرى.'));
  return driveAccessToken;
 }
+async function authFetch(url,options={}){
+ let token=await getDriveAccessToken();
+ const run=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:`Bearer ${token}`}});
+ let response=await run();
+ if(response.status===401){token=await getDriveAccessToken(true);response=await run();}
+ return response;
+}
 async function driveRequest(url,options={}){
- const token=await getDriveAccessToken();
- const response=await fetch(url,{...options,headers:{Authorization:`Bearer ${token}`,...(options.headers||{})}});
+ const response=await authFetch(url,options);
  if(!response.ok){let detail='';try{detail=(await response.json()).error?.message||'';}catch{}throw new Error(detail||`Google Drive API error (${response.status})`);}
  return response.status===204?null:response.json();
 }
@@ -190,8 +203,7 @@ async function updateDriveSyncFile(fileId,payload){
  return driveRequest(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
 }
 async function readDriveSyncFile(fileId){
- const token=await getDriveAccessToken();
- const response=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,{headers:{Authorization:`Bearer ${token}`}});
+ const response=await authFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
  if(!response.ok)throw new Error(`Unable to download Drive data (${response.status})`);
  return response.json();
 }
@@ -202,7 +214,7 @@ async function syncGoogleDrive(showResult=false){
  try{
   const file=await findDriveSyncFile();
   const local=cloudPayload();
-  if(!file){const created=await createDriveSyncFile(local);state.googleDriveFileId=created.id;}
+  if(!file){const created=await createDriveSyncFile({...local,updatedAt:local.updatedAt||Date.now()});state.googleDriveFileId=created.id;}
   else{
    state.googleDriveFileId=file.id;
    const remote=await readDriveSyncFile(file.id);
