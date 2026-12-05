@@ -2,6 +2,8 @@ import './style.css';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 const KEY = 'my-money-manager-v3';
 const oldKeys = ['my-money-manager-v2','my-money-manager-v1'];
@@ -75,7 +77,7 @@ function render(){
   <section class="panel"><div class="section-head"><div><h2>7. ${t('Transfer history','سجل التحويلات')}</h2><p>${t('Keep a simple record of the monthly transfers you confirm.','سجل التحويلات الشهرية التي تؤكد تنفيذها.')}</p></div></div>${state.history.length?`<div class="history">${state.history.slice().reverse().map(h=>`<div class="history-row"><span>${esc(h.date)}<small>${h.type==='bill-payment'?`${t('Bill payment','سداد فاتورة')}: ${esc(h.name)}`:t('Recorded monthly transfer','تم تسجيل تحويل شهري')}</small></span><b>${money(h.total)}</b></div>`).join('')}</div>`:`<p class="empty">${t('No transfers recorded yet.','لم يتم تسجيل تحويلات بعد.')}</p>`}</section>
   <section class="panel"><div class="section-head"><div><h2>8. ${t('Monthly transfer reminder','تذكير التحويل الشهري')}</h2><p>${t('Get a phone notification on day 1 with the latest total transfer amount.','استلم إشعارًا على الهاتف في اليوم الأول من كل شهر يتضمن إجمالي مبلغ التحويل المحدّث.')}</p></div></div><label class="reminder-setting"><span>${t('Enable monthly notification','تفعيل إشعار شهري')}</span><input id="monthlyReminderEnabled" type="checkbox" ${state.monthlyReminderEnabled?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="monthlyReminderTime" type="time" value="${esc(state.monthlyReminderTime||'09:00')}"></label><div class="hint">${t('Scheduled for the 1st day of every month. The amount is refreshed whenever you update the app. Android notification permission is required.','مجدول لليوم الأول من كل شهر. يتم تحديث المبلغ عند تعديل بيانات التطبيق. يلزم السماح بإشعارات Android.')}</div></section>
   <section class="panel drive-panel"><div class="section-head"><div><h2>9. ☁ ${t('Google Drive two-way sync','مزامنة ثنائية الاتجاه مع Google Drive')}</h2><p>${t('Keep this phone and your other devices in sync using your private Google Drive app data.','زامن هذا الهاتف وأجهزتك الأخرى باستخدام بيانات التطبيق الخاصة في Google Drive.')}</p></div></div><div class="drive-status"><span class="drive-dot ${state.googleDriveConnected?'connected':''}"></span><span>${state.googleDriveConnected?`${t('Connected as','متصل باسم')} ${esc(state.googleDriveEmail||'Google account')}`:t('Not connected','غير متصل')}</span></div><label>${t('Google Web OAuth Client ID','معرّف عميل OAuth للويب من Google')}<input id="googleDriveClientId" type="text" autocomplete="off" placeholder="123456789-abc.apps.googleusercontent.com" value="${esc(state.googleDriveClientId||'')}"></label><div class="hint">${t('Create a Web OAuth client in Google Cloud, enable the Google Drive API, and configure the Android OAuth client for this app package and signing certificate. Never enter a client secret here.','أنشئ معرّف OAuth للويب في Google Cloud، وفعّل Google Drive API، واضبط عميل Android لحزمة التطبيق وبصمة شهادة التوقيع. لا تدخل سر العميل هنا.')}</div><div class="hero-actions drive-actions"><button class="primary" id="connectGoogleDrive">${state.googleDriveConnected?t('Reconnect Google','إعادة الاتصال بـ Google'):t('Connect Google Drive','ربط Google Drive')}</button><button class="add" id="syncGoogleDrive" ${state.googleDriveConnected?'':'disabled'}>${t('Sync now','مزامنة الآن')}</button>${state.googleDriveConnected?`<button class="danger-outline" id="disconnectGoogleDrive">${t('Disconnect','قطع الاتصال')}</button>`:''}</div><p class="hint" id="driveSyncInfo">${state.googleDriveLastSync?`${t('Last successful sync','آخر مزامنة ناجحة')}: ${esc(state.googleDriveLastSync)}`:t('After connecting, the app syncs when opened, resumed, and after you make changes.','بعد الربط، تتم المزامنة عند فتح التطبيق والعودة إليه وبعد إجراء التغييرات.')}</p></section>
-  <section class="panel"><div class="section-head"><div><h2>10. ${t('Backup & restore','النسخ الاحتياطي والاستعادة')}</h2><p>${t('Export a backup file or restore your saved data on another phone.','صدّر نسخة احتياطية أو استعد بياناتك على هاتف آخر.')}</p></div></div><div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div></section>
+  <section class="panel"><div class="section-head"><div><h2>10. ${t('Backup & restore','النسخ الاحتياطي والاستعادة')}</h2><p>${t('Export a backup file or restore your saved data on another phone.','صدّر نسخة احتياطية أو استعد بياناتك على هاتف آخر.')}</p></div></div><div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="exportExcel">📊 ${t('Export Excel','تصدير Excel')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div></section>
   <section class="footer-actions"><button class="primary wide" id="recordTransfer2">✓ ${t("Record this month's transfer",'تسجيل تحويل هذا الشهر')}</button><button class="danger-outline" id="reset">${t('Reset all app data','إعادة ضبط بيانات التطبيق')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
  </main>`; bind();
 }
@@ -149,7 +151,7 @@ function bind(){
  const disconnectButton=document.querySelector('#disconnectGoogleDrive');if(disconnectButton)disconnectButton.onclick=disconnectGoogleDrive;
  document.querySelector('#monthlyReminderEnabled').onchange=e=>{state.monthlyReminderEnabled=e.target.checked;save();if(state.monthlyReminderEnabled)void syncMonthlyReminder(true);};
  document.querySelector('#monthlyReminderTime').onchange=e=>{state.monthlyReminderTime=e.target.value||'09:00';save()};
- document.querySelector('#exportData').onclick=exportBackup;document.querySelector('#importButton').onclick=()=>document.querySelector('#importFile').click();document.querySelector('#importFile').onchange=importBackup;
+ document.querySelector('#exportData').onclick=exportBackup;document.querySelector('#exportExcel').onclick=exportExcel;document.querySelector('#importButton').onclick=()=>document.querySelector('#importFile').click();document.querySelector('#importFile').onchange=importBackup;
  document.querySelector('#reset').onclick=()=>{if(confirm(t('Delete all saved bills, goals, balances and transfer history from this device?','هل تريد حذف جميع الفواتير والأهداف والأرصدة وسجل التحويلات من هذا الجهاز؟'))){state=migrate();save();render()}};
 }
 function toggleBillPaid(b,date,checked){const row=billSchedule(b).find(r=>r.date===date);if(!row)return;b.paid=b.paid||{};
@@ -270,6 +272,52 @@ async function syncGoogleDrive(showResult=false){
  }finally{driveSyncBusy=false;}
 }
 
+async function exportExcel(){
+ try{
+  const XLSX=await import('xlsx');
+  const cur=state.currency,r2=n=>Math.round((Number(n)||0)*100)/100,wb=XLSX.utils.book_new();
+  const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name);};
+  sheet(t('Summary','الملخص'),[
+   [t('My Money Manager','مدير أموالي'),''],
+   [t('Export date','تاريخ التصدير'),todayISO()],
+   [`${t('Monthly salary','الراتب الشهري')} (${cur})`,r2(state.salary)],
+   [`${t('Bills reserve (monthly)','مخصص الفواتير (شهريًا)')} (${cur})`,r2(billMonthly())],
+   [`${t('Installments (monthly)','الأقساط (شهريًا)')} (${cur})`,r2(installmentMonthly())],
+   [`${t('Emergency fund (monthly)','صندوق الطوارئ (شهريًا)')} (${cur})`,r2(emergencyMonthly())],
+   [`${t('Extra savings (monthly)','ادخار إضافي (شهريًا)')} (${cur})`,r2(extraMonthly())],
+   [`${t('TOTAL MONTHLY TRANSFER','إجمالي التحويل الشهري')} (${cur})`,r2(totalTransfer())],
+   [`${t('Available to spend','المتاح للصرف')} (${cur})`,r2(spendable())],
+   ['',''],
+   [t('Fund balances','أرصدة الصناديق'),''],
+   [`${t('Bills fund','صندوق الفواتير')} (${cur})`,r2(state.balances.bills)],
+   [`${t('Installments fund','صندوق الأقساط')} (${cur})`,r2(state.balances.installments)],
+   [`${t('Emergency fund','صندوق الطوارئ')} (${cur})`,r2(state.balances.emergency)],
+   [`${t('Extra savings','الادخار الإضافي')} (${cur})`,r2(state.balances.extra)]
+  ],[38,18]);
+  sheet(t('Bills','الفواتير'),[
+   [t('Bill','الفاتورة'),t('Category','التصنيف'),`${t('Yearly total','الإجمالي السنوي')} (${cur})`,t('Pay every (months)','تُدفع كل (أشهر)'),`${t('Each payment','كل دفعة')} (${cur})`,`${t('Save monthly','الادخار الشهري')} (${cur})`,t('First payment date','تاريخ أول دفعة'),`${t('Saved so far','المدخر حتى الآن')} (${cur})`,t('Paid','المدفوع')],
+   ...state.bills.map(b=>{const rows=billSchedule(b);return [b.name,categoryLabel(b.category),r2(b.annual),billFreq(b),r2(billInstallment(b)),r2(billReserve(b)),b.firstDueDate,r2(b.balance),`${rows.filter(x=>x.paid).length}/${rows.length}`];})
+  ],[24,18,18,16,18,18,18,18,10]);
+  sheet(t('Schedule','جدول السداد'),[
+   [t('Bill','الفاتورة'),t('Due date','تاريخ الاستحقاق'),`${t('Amount','المبلغ')} (${cur})`,t('Paid?','مدفوعة؟')],
+   ...state.bills.flatMap(b=>billSchedule(b).map(r=>[b.name,r.date,r2(r.amount),r.paid?t('Yes','نعم'):t('No','لا')]))
+  ],[24,16,16,10]);
+  sheet(t('Installments','الأقساط'),[
+   [t('Installment','القسط'),`${t('Monthly payment','القسط الشهري')} (${cur})`,t('Months remaining','الأشهر المتبقية'),`${t('Remaining total','إجمالي المتبقي')} (${cur})`],
+   ...state.installments.map(x=>[x.name,r2(x.amount),Math.floor(num(x.months)),r2(num(x.amount)*num(x.months))])
+  ],[24,18,18,20]);
+  sheet(t('Transfers','التحويلات'),[
+   [t('Date','التاريخ'),t('Type','النوع'),`${t('Total','الإجمالي')} (${cur})`,t('Bills','الفواتير'),t('Installments','الأقساط'),t('Emergency','الطوارئ'),t('Extra','إضافي')],
+   ...state.history.map(h=>{const a=h.allocation||{};return [h.date,h.type==='bill-payment'?`${t('Bill payment','سداد فاتورة')}: ${h.name||''}`:t('Monthly transfer','تحويل شهري'),r2(h.total),r2(a.bills),r2(a.installments),r2(a.emergency),r2(a.extra)];})
+  ],[14,28,16,14,14,14,14]);
+  const fileName=`my-money-manager-${todayISO()}.xlsx`;
+  if(Capacitor.isNativePlatform()){
+   const data=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
+   const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Cache});
+   await Share.share({title:fileName,dialogTitle:t('Save or open the Excel file','احفظ ملف Excel أو افتحه'),files:[saved.uri]});
+  }else{XLSX.writeFile(wb,fileName);}
+ }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('Excel export failed','فشل تصدير Excel')}: ${error?.message||error}`);}
+}
 function exportBackup(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`my-money-manager-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);}
 function importBackup(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const imported=migrate(JSON.parse(reader.result));if(!confirm(t('Replace the current app data with this backup?','استبدال بيانات التطبيق الحالية بهذه النسخة الاحتياطية؟')))return;state=imported;save();render();alert(t('Backup restored successfully.','تمت استعادة النسخة الاحتياطية بنجاح.'));}catch{alert(t('This backup file is not valid.','ملف النسخة الاحتياطية غير صالح.'));}};reader.readAsText(file);e.target.value='';}
 async function syncMonthlyReminder(requestPermission=false){
