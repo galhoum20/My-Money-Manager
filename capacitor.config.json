@@ -1,0 +1,7 @@
+
+{
+  "appId": "com.mymoneymanager.personal",
+  "appName": "My Money Manager",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
