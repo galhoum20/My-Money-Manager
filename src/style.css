@@ -28,3 +28,11 @@
 details.fold{padding:0}details.fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer}details.fold>summary::-webkit-details-marker{display:none}.fold-title{flex:1;font-weight:800;font-size:15px;min-width:0}.fold-sub{font-size:12px;color:#788498;white-space:nowrap}.fold-chev{display:grid;place-items:center;color:#8b95a5}.fold-chev svg{transition:transform .2s}details[open].fold .fold-chev svg{transform:rotate(180deg)}.fold-body{padding:0 16px 16px}
 
 .adv-settings{margin:6px 0}.adv-settings summary{cursor:pointer;font-size:12.5px;color:#788498;padding:6px 0}.adv-settings[open] summary{margin-bottom:6px}
+
+.overview-panel{overflow:visible}.overview-row{position:relative}
+.row-menu-wrap{position:relative;flex:0 0 auto;margin-inline-start:4px}
+.row-kebab{background:transparent;border:none;color:#8b95a5;width:32px;height:38px;padding:0;display:grid;place-items:center;border-radius:50%}.row-kebab:active{background:#e9edf3}
+.row-menu{position:absolute;inset-inline-end:0;top:100%;z-index:30;background:#fff;border:1px solid #dde3ea;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16);min-width:178px;padding:4px}
+.row-menu button{display:block;width:100%;text-align:start;background:transparent;border:none;padding:11px 12px;font-size:14px;color:#1f2933;border-radius:8px}.row-menu button:active{background:#eef1f6}
+.overview-row.is-skipped,.overview-row.is-skipped .bill-ident,.overview-row.is-skipped b{color:#c0392b}.overview-row.is-skipped .ov-name small,.overview-row.is-skipped .ov-save small{color:#d9655a}.overview-row.is-skipped b s{opacity:.75}
+.skip-note{margin-top:10px;padding:8px 10px;background:#fdecea;color:#c0392b;border-radius:10px;font-size:12.5px}
