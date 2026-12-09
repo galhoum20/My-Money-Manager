@@ -22,7 +22,7 @@ function migrate(raw={}) {
  s.accounts=(Array.isArray(raw.accounts)?raw.accounts:[]).filter(a=>a&&a.id!==undefined).map(a=>({id:a.id,name:String(a.name||'Account')}));
  s.extraIncome=(Array.isArray(raw.extraIncome)?raw.extraIncome:[]).filter(e=>e&&e.id!==undefined).map(e=>({id:e.id,month:String(e.month||todayISO().slice(0,7)),amount:Number(e.amount)||0,currency:e.currency||'SAR',note:String(e.note||'')}));
  s.cards=(Array.isArray(raw.cards)?raw.cards:[]).filter(c=>c&&c.id!==undefined).map(c=>({id:c.id,name:String(c.name||'Card')}));
- s.subscriptions=(Array.isArray(raw.subscriptions)?raw.subscriptions:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Subscription',amount:Number(x.amount)||0,currency:x.currency||'SAR',period:x.period==='yearly'?'yearly':'monthly',category:x.category||'other',cardId:x.cardId??null,accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
+ s.subscriptions=(Array.isArray(raw.subscriptions)?raw.subscriptions:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Subscription',amount:Number(x.amount)||0,currency:x.currency||'SAR',period:x.period==='yearly'?'yearly':'monthly',renewMonth:Math.min(12,Math.max(0,Math.floor(Number(x.renewMonth)||0))),category:x.category||'other',cardId:x.cardId??null,accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
  s.fx={rates:{...((raw.fx&&raw.fx.rates)||{})},updatedAt:Number(raw.fx&&raw.fx.updatedAt)||0,source:String((raw.fx&&raw.fx.source)||'')};
  s.history=(Array.isArray(s.history)?s.history:[]).map((h,i)=>({...h,id:h.id??Date.now()+i}));
  s.nextId=Math.max(Number(s.nextId)||1,...s.bills.map(x=>Number(x.id)+1),...s.installments.map(x=>Number(x.id)+1),...s.accounts.map(x=>Number(x.id)+1),...s.subscriptions.map(x=>Number(x.id)+1),...s.cards.map(x=>Number(x.id)+1),...s.extraIncome.map(x=>Number(x.id)+1)); return s;
@@ -101,6 +101,8 @@ const uiSet=(k,v)=>{const o=uiStore();o[k]=v;try{localStorage.setItem('mmm-ui',J
 const listOpen=(k,def=true)=>uiGet('list:'+k,def);
 const listToggle=(k,count,def=true)=>`<button class="overview-toggle" data-listtoggle="${k}" data-def="${def}" aria-expanded="${listOpen(k,def)}">${listOpen(k,def)?t('Hide list ▲','إخفاء القائمة ▲'):t('Show list ▼','عرض القائمة ▼')} (${count})</button>`;
 function foldPanel(key,icon,title,sub,body,cls=''){const open=uiGet('fold:'+key,false);return `<details class="panel fold ${cls}" data-fold="${key}" ${open?'open':''}><summary><span class="fold-title">${icon} ${title}</span><span class="fold-sub">${sub}</span><span class="fold-chev">${chevronSvg}</span></summary><div class="fold-body">${body}</div></details>`;}
+const monthShort=m=>new Date(2026,m-1,1).toLocaleDateString(state.language==='ar'?'ar-u-ca-gregory':'en-US',{month:'long'});
+const renewOpts=sel=>[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<option value="${m}" ${Number(sel)===m?'selected':''}>${monthShort(m)}</option>`).join('');
 const monthName=()=>new Date().toLocaleDateString(state.language==='ar'?'ar-u-ca-gregory':'en-US',{month:'long',year:'numeric'});
 let transferDateValue=todayISO();
 const editingHistory=new Set();
@@ -253,7 +255,7 @@ function installmentEditCard(x){
   <button class="save-bill" data-save-installment="${x.id}">💾 ${t('Save installment','حفظ القسط')}</button>
  </div>`;
 }
-const subNative=x=>`${Number(num(x.amount)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${x.currency||'SAR'} · ${x.period==='yearly'?t('yearly','سنوي'):t('monthly','شهري')}`;
+const subNative=x=>`${Number(num(x.amount)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${x.currency||'SAR'} · ${x.period==='yearly'?t('yearly','سنوي')+(x.renewMonth?' ('+monthShort(x.renewMonth)+')':''):t('monthly','شهري')}`;
 function fxInfo(){const f=state.fx||{};return f.updatedAt?`${t('Rates updated','تم تحديث الأسعار')}: ${new Date(f.updatedAt).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{dateStyle:'medium',timeStyle:'short'})}`:t('Using approximate rates until updated','أسعار تقريبية حتى يتم التحديث');}
 function subViewCard(x){
  const need=x.currency!==state.currency;
@@ -264,6 +266,7 @@ function subEditCard(x){
  <label>${t('Category','التصنيف')}<select class="category">${Object.keys(subCategories).map(c=>`<option value="${c}" ${x.category===c?'selected':''}>${subCategories[c]} ${subCategoryLabel(c)}</option>`).join('')}</select></label>
  <div class="two"><label>${t('Price','السعر')}<input class="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${x.amount}"></label><label>${t('Currency','العملة')}<select class="currency">${subCurrencies.map(c=>`<option ${x.currency===c?'selected':''}>${c}</option>`).join('')}</select></label></div>
  <label>${t('Billed','يُدفع')}<select class="period"><option value="monthly" ${x.period!=='yearly'?'selected':''}>${t('Every month','كل شهر')}</option><option value="yearly" ${x.period==='yearly'?'selected':''}>${t('Every year','كل سنة')}</option></select></label>
+ ${x.period==='yearly'?`<label>${t('Payment month (every year)','شهر الدفع (كل سنة)')}<select class="renew"><option value="0" ${x.renewMonth?'':'selected'}>—</option>${renewOpts(x.renewMonth)}</select></label>`:''}
  <div class="hint sub-hint rate-row"><span>${t('Counts as','يُحسب')} <b>${money(subMonthlyIn(x,state.currency))}</b> ${t('per month','شهريًا')}${x.currency!==state.currency?` (1 ${esc(x.currency)} = ${fxConvert(1,x.currency,state.currency).toFixed(4)} ${state.currency})`:''}</span>${rateBtn()}</div>
  ${(state.cards||[]).length?`<div class="acct-pick"><small>${t('Paid with card','مدفوع ببطاقة')}</small><div class="chips">${state.cards.map(c=>`<button type="button" class="chip ${c.id===x.cardId?'on':''}" data-card-pick="${c.id}" aria-pressed="${c.id===x.cardId}">💳 ${esc(c.name)}</button>`).join('')}</div></div>`:`<div class="hint">${t('Add your cards above (My payment cards) to choose one here.','أضف بطاقاتك أعلاه (بطاقاتي) لاختيار واحدة هنا.')}</div>`}
  ${accountPicker(x.accountId,'data-acct-pick')}
@@ -281,7 +284,7 @@ function subscriptionsPanel(){
  ${subs.length?`${listToggle('subs',subs.length)}<div ${listOpen('subs')?'':'hidden'}>${subs.map(x=>editingBills.has(x.id)?subEditCard(x):subViewCard(x)).join('')}</div><div class="total-line"><span>${t('Total subscriptions per month','إجمالي الاشتراكات شهريًا')}</span><strong>${money(subscriptionMonthly())}</strong></div><div class="total-line"><span>${t('Total per year','الإجمالي سنويًا')}</span><strong>${money(subscriptionMonthly()*12)}</strong></div>`:`<p class="empty">${t('No subscriptions added yet.','لا توجد اشتراكات بعد.')}</p>`}`;
  return foldPanel('subs','📱',t('Subscriptions','الاشتراكات'),money(subscriptionMonthly()),body);
 }
-function addSubscription(){const id=state.nextId++;state.subscriptions.unshift({id,name:t('New subscription','اشتراك جديد'),amount:0,currency:state.currency&&subCurrencies.includes(state.currency)?state.currency:'SAR',period:'monthly',category:'streaming',cardId:null,accountId:null});uiSet('fold:subs',true);uiSet('list:subs',true);editingBills.add(id);save();render();focusNew(id);}
+function addSubscription(){const id=state.nextId++;state.subscriptions.unshift({id,name:t('New subscription','اشتراك جديد'),amount:0,currency:state.currency&&subCurrencies.includes(state.currency)?state.currency:'SAR',period:'monthly',renewMonth:new Date().getMonth()+1,category:'streaming',cardId:null,accountId:null});uiSet('fold:subs',true);uiSet('list:subs',true);editingBills.add(id);save();render();focusNew(id);}
 let fxBusy=false;
 async function refreshFx(manual){
  if(fxBusy)return;fxBusy=true;const btn=document.querySelector('#refreshFx');if(btn&&manual){btn.disabled=true;btn.textContent='…';}
@@ -389,7 +392,7 @@ function showModal(){
  if(modalState.type==='addchoice')m.querySelectorAll('[data-choose]').forEach(b=>b.onclick=()=>{const kind=b.dataset.choose;modalState={type:'addform',kind,draft:newDraft(kind)};showModal();const f=document.querySelector('#mmmModal #dName');if(f&&f.focus)f.focus();});
  if(modalState.type==='addform')bindAddForm(m);
 }
-const newDraft=kind=>kind==='bill'?{name:'',category:'other',annual:'',currency:'SAR',freq:'12',custom:'',first:todayISO(),balance:'',accountId:null}:kind==='installment'?{name:'',amount:'',currency:'SAR',months:'12',first:todayISO(),accountId:null}:{name:'',category:'streaming',amount:'',currency:'SAR',period:'monthly',cardId:null,accountId:null};
+const newDraft=kind=>kind==='bill'?{name:'',category:'other',annual:'',currency:'SAR',freq:'12',custom:'',first:todayISO(),balance:'',accountId:null}:kind==='installment'?{name:'',amount:'',currency:'SAR',months:'12',first:todayISO(),accountId:null}:{name:'',category:'streaming',amount:'',currency:'SAR',period:'monthly',renewMonth:String(new Date().getMonth()+1),cardId:null,accountId:null};
 function addChoiceBody(){
  return `<div class="modal-head"><h3>＋ ${t('Add','إضافة')}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div><p class="hint">${t('What do you want to add?','ماذا تريد أن تضيف؟')}</p>
  <div class="choice-grid"><button class="choice" data-choose="bill"><i>🧾</i><span><b>${t('Bill','فاتورة')}</b><small>${t('A yearly total paid in parts','إجمالي سنوي يُدفع على دفعات')}</small></span></button><button class="choice" data-choose="installment"><i>💳</i><span><b>${t('Installment','قسط')}</b><small>${t('A fixed monthly payment for some months','دفعة شهرية ثابتة لعدة أشهر')}</small></span></button><button class="choice" data-choose="subscription"><i>📱</i><span><b>${t('Subscription','اشتراك')}</b><small>${t('Apps, streaming, programs…','تطبيقات، مشاهدة، برامج…')}</small></span></button></div>`;
@@ -410,6 +413,7 @@ function addFormBody(){
  else fields=`<label>${t('Category','التصنيف')}<select id="dCat">${opt(Object.keys(subCategories),d.category,c=>`${subCategories[c]} ${subCategoryLabel(c)}`)}</select></label>
   <div class="two"><label>${t('Price','السعر')}<input id="dAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.amount)}"></label>${cur}</div>
   <label>${t('Billed','يُدفع')}<select id="dPeriod"><option value="monthly" ${d.period!=='yearly'?'selected':''}>${t('Every month','كل شهر')}</option><option value="yearly" ${d.period==='yearly'?'selected':''}>${t('Every year','كل سنة')}</option></select></label>
+  <label>${t('Payment month (if yearly)','شهر الدفع (إذا سنوي)')}<select id="dRenew">${renewOpts(d.renewMonth)}</select></label>
   ${(state.cards||[]).length?`<div class="acct-pick"><small>${t('Paid with card','مدفوع ببطاقة')}</small><div class="chips">${state.cards.map(c=>`<button type="button" class="chip ${c.id===d.cardId?'on':''}" data-dcard="${c.id}">💳 ${esc(c.name)}</button>`).join('')}</div></div>`:`<div class="hint">${t('Add your cards in the Subscriptions card to choose one here.','أضف بطاقاتك في بطاقة الاشتراكات لاختيار واحدة هنا.')}</div>`}${accts}`;
  return `<div class="modal-head"><h3>${title}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div>
  <label>${t('Name','الاسم')}<input id="dName" type="text" value="${esc(d.name)}" placeholder="${k==='bill'?t('e.g. Rent','مثل: الإيجار'):k==='installment'?t('e.g. Phone installment','مثل: قسط الجوال'):t('e.g. Netflix','مثل: نتفليكس')}"></label>${fields}<div class="hint rate-row" id="dRate"><span class="rate-text">${esc(fxInfo())}</span>${rateBtn()}</div>
@@ -421,7 +425,7 @@ function readDraft(m){
  set('name','#dName');set('currency','#dCur');
  if(modalState.kind==='bill'){set('category','#dCat');set('annual','#dAmt');set('freq','#dFreq');set('custom','#dCustom');set('first','#dFirst');set('balance','#dBal');}
  else if(modalState.kind==='installment'){set('amount','#dAmt');set('months','#dMonths');set('first','#dFirst');}
- else{set('category','#dCat');set('amount','#dAmt');set('period','#dPeriod');}
+ else{set('category','#dCat');set('amount','#dAmt');set('period','#dPeriod');set('renewMonth','#dRenew');}
  return d;
 }
 function bindAddForm(m){
@@ -435,7 +439,7 @@ function bindAddForm(m){
   const d=readDraft(m),k=modalState.kind,id=state.nextId++,cur=d.currency||'SAR';
   if(k==='bill'){const f=d.freq==='custom'?Math.max(1,Math.floor(num(d.custom))||1):Number(d.freq)||12;state.bills.unshift({id,name:(d.name||'').trim()||t('New bill','فاتورة جديدة'),category:d.category||'other',annual:num(d.annual),currency:cur,accountId:d.accountId??null,frequencyMonths:f,firstDueDate:d.first||todayISO(),balance:num(d.balance),paid:{},payments:[]});uiSet('list:bills',true);}
   else if(k==='installment'){state.installments.unshift({id,name:(d.name||'').trim()||t('New installment','قسط جديد'),amount:num(d.amount),currency:cur,accountId:d.accountId??null,months:Math.max(1,Math.floor(num(d.months))||1),firstDueDate:d.first||todayISO(),paid:{}});uiSet('list:installments',true);}
-  else{state.subscriptions.unshift({id,name:(d.name||'').trim()||t('New subscription','اشتراك جديد'),amount:num(d.amount),currency:cur,period:d.period==='yearly'?'yearly':'monthly',category:d.category||'other',cardId:d.cardId??null,accountId:d.accountId??null});uiSet('list:subs',true);}
+  else{state.subscriptions.unshift({id,name:(d.name||'').trim()||t('New subscription','اشتراك جديد'),amount:num(d.amount),currency:cur,period:d.period==='yearly'?'yearly':'monthly',renewMonth:Number(d.renewMonth)||0,category:d.category||'other',cardId:d.cardId??null,accountId:d.accountId??null});uiSet('list:subs',true);}
   save();render();dismissModal();
  };
 }
@@ -523,6 +527,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .due-head{align-items:flex-start!important;gap:10px}
 .due-all{display:flex!important;flex-direction:column;align-items:center;gap:6px;margin:0!important;font-size:11px;font-weight:650;color:#59667a;cursor:pointer}
 .due-list{margin-top:6px}
+.due-note{font-size:12px;color:#9a6a00;margin:10px 2px 0}
 .due-all .switch,.due-row .switch{width:46px!important;height:26px!important;flex:0 0 46px!important;display:inline-block!important}
 .due-all .switch i,.due-row .switch i{border-radius:26px!important}
 .due-group{display:flex;justify-content:space-between;align-items:center;margin:14px 0 2px;padding:8px 2px 6px;border-top:4px solid #1e63d6;font-size:13px;font-weight:800;color:#172033}
@@ -598,15 +603,16 @@ function dueThisMonth(){
  state.bills.forEach(b=>{if(!(num(b.annual)>0))return;billSchedule(b).forEach(r=>{if(r.date.slice(0,7)===mk)out.push({kind:'bill',id:b.id,name:b.name,icon:categories[b.category]||'📄',date:r.date,amount:r.amount,paid:!!r.paid});});});
  state.installments.forEach(x=>{installmentSchedule(x).forEach(r=>{if(r.date.slice(0,7)===mk)out.push({kind:'installment',id:x.id,name:x.name,icon:'💳',date:r.date,amount:r.amount,paid:!!r.paid});});});
  const ord={bill:0,installment:1};out.sort((a,b)=>(ord[a.kind]-ord[b.kind])||(a.date<b.date?-1:a.date>b.date?1:0));
- (state.subscriptions||[]).forEach(x=>{if(isSkipped('subscription',x.id)||!(subscriptionRaw(x)>0))return;out.push({kind:'subscription',id:x.id,name:x.name,icon:subCategories[x.category]||'📦',date:'',amount:subscriptionRaw(x),paid:!!(x.paid&&x.paid[mk])});});
+ (state.subscriptions||[]).forEach(x=>{if(isSkipped('subscription',x.id)||!(num(x.amount)>0))return;const yr=x.period==='yearly';if(yr&&Number(x.renewMonth)!==new Date().getMonth()+1)return;out.push({kind:'subscription',id:x.id,name:x.name,icon:subCategories[x.category]||'📦',date:'',yearly:yr,amount:yr?fxConvert(num(x.amount),x.currency||'SAR',state.currency):subscriptionRaw(x),paid:!!(x.paid&&x.paid[mk])});});
  return out;
 }
 function dueCardHtml(){
  const items=dueThisMonth();if(!items.length)return '';
+ const noMonth=(state.subscriptions||[]).filter(x=>x.period==='yearly'&&!x.renewMonth&&!isSkipped('subscription',x.id)).length;
  const paidN=items.filter(i=>i.paid).length,left=items.filter(i=>!i.paid).reduce((a,i)=>a+i.amount,0);
  const gl={bill:['🧾',t('Bills','الفواتير')],installment:['💳',t('Installments','الأقساط')],subscription:['📱',t('Subscriptions','الاشتراكات')]};
- const rows=items.map((i,n)=>(n===0||items[n-1].kind!==i.kind?(()=>{const g=items.filter(z=>z.kind===i.kind);return `<div class="due-group g-${i.kind}"><span>${gl[i.kind][0]} ${gl[i.kind][1]} · ${g.length}</span><b>${money(g.reduce((a,z)=>a+z.amount,0))}</b></div>`;})():'')+`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${kindLabel(i.kind)} · ${i.date?esc(i.date):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`).join('');
- return `<section class="panel due-panel"><div class="section-head due-head"><div><h2>🗓 ${t('Due this month','المستحق هذا الشهر')}</h2><p>${paidN}/${items.length} ${t('paid','مدفوعة')} · ${t('Remaining','المتبقي')}: <b>${money(left)}</b></p></div><label class="due-all"><span>${t('All paid','الكل مدفوع')}</span><span class="switch"><input type="checkbox" id="dueAll" ${paidN===items.length?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span></label></div><div class="due-list">${rows}</div></section>`;
+ const rows=items.map((i,n)=>(n===0||items[n-1].kind!==i.kind?(()=>{const g=items.filter(z=>z.kind===i.kind);return `<div class="due-group g-${i.kind}"><span>${gl[i.kind][0]} ${gl[i.kind][1]} · ${g.length}</span><b>${money(g.reduce((a,z)=>a+z.amount,0))}</b></div>`;})():'')+`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${kindLabel(i.kind)} · ${i.date?esc(i.date):i.yearly?t('Yearly','سنوي'):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`).join('');
+ return `<section class="panel due-panel"><div class="section-head due-head"><div><h2>🗓 ${t('Due this month','المستحق هذا الشهر')}</h2><p>${paidN}/${items.length} ${t('paid','مدفوعة')} · ${t('Remaining','المتبقي')}: <b>${money(left)}</b></p></div><label class="due-all"><span>${t('All paid','الكل مدفوع')}</span><span class="switch"><input type="checkbox" id="dueAll" ${paidN===items.length?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span></label></div><div class="due-list">${rows}</div>${noMonth?`<p class="due-note">⚠️ ${noMonth} ${t('yearly subscription(s) have no payment month - edit them to set it.','اشتراك سنوي بدون شهر دفع - عدّلها لتحديد الشهر.')}</p>`:''}</section>`;
 }
 function applyDue(it,on,quiet){
  if(it.kind==='bill'){const b=state.bills.find(x=>x.id===it.id);if(b)toggleBillPaid(b,it.date,on,quiet);}
@@ -699,7 +705,8 @@ function bind(){
   el.querySelector('.category').onchange=e=>{item.category=e.target.value;save();render()};
   el.querySelector('.amount').onchange=e=>{item.amount=num(e.target.value);save();render()};
   el.querySelector('.currency').onchange=e=>{item.currency=e.target.value;save();render()};
-  el.querySelector('.period').onchange=e=>{item.period=e.target.value;save();render()};
+  el.querySelector('.period').onchange=e=>{item.period=e.target.value;if(item.period==='yearly'&&!item.renewMonth)item.renewMonth=new Date().getMonth()+1;save();render()};
+  if(el.querySelector('.renew'))el.querySelector('.renew').onchange=e=>{item.renewMonth=Number(e.target.value)||0;save();render()};
   el.querySelector('[data-save-sub]').onclick=()=>{editingBills.delete(id);save();render()};
   el.querySelectorAll('[data-card-pick]').forEach(b=>b.onclick=()=>{const cid=Number(b.dataset.cardPick);item.cardId=item.cardId===cid?null:cid;const y=window.scrollY;save();render();window.scrollTo(0,y);});
   el.querySelectorAll('[data-acct-pick]').forEach(b=>b.onclick=()=>{const aid=Number(b.dataset.acctPick);item.accountId=item.accountId===aid?null:aid;const y=window.scrollY;save();render();window.scrollTo(0,y);});
