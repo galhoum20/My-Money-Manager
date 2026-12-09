@@ -149,7 +149,7 @@ function render(){
   const subRows=(state.subscriptions||[]).map(x=>ovRow({kind:'subscription',id:x.id,icon:subCategories[x.category]||'📦',name:esc(x.name),sub:`${subNative(x)}${cardName(x.cardId)?` · 💳 ${esc(cardName(x.cardId))}`:''}${acctTag(x.accountId)}`,amount:subscriptionRaw(x),skipped:isSkipped('subscription',x.id),unit:t('per month','شهريًا')})).join('');
   const savingRows=[['emergency','🛟',t('Emergency savings','مدخرات الطوارئ'),emergencyRaw(),state.emergencyAccountId],['extra','🎯',t('Extra savings','ادخار إضافي'),extraRaw(),state.extraAccountId]].filter(r=>r[3]>0).map(r=>ovRow({kind:r[0],id:0,icon:r[1],name:r[2],sub:acctName(r[4])?`🏦 ${esc(acctName(r[4]))}`:'',amount:r[3],skipped:isSkipped(r[0],0),unit:t('per month','شهريًا')})).join('');
  document.querySelector('#app').innerHTML=`
- <header class="top main-top"><div class="brand-center"><div class="logo" aria-label="My Money Manager">${walletLogo}</div><h1>${t('My Money Manager','مدير أموالي')}</h1><p>${t('Plan your salary. Protect your money.','نظّم راتبك واحمِ أموالك')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}</button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
+ <header class="top main-top"><div class="banner-mark">${walletLogo}</div><div class="brand-center"><div class="logo" aria-label="My Money Manager">${walletLogo}</div><h1>${t('My Money Manager','مدير أموالي')}</h1><p>${t('Plan your salary. Protect your money.','نظّم راتبك واحمِ أموالك')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
  <main>
   <section class="hero"><div class="eyebrow">${ar?`تحويل شهر ${monthName()}`:`${monthName().toUpperCase()} TRANSFER`}</div><div class="hero-amount">${money(total)}</div><p>${t('Transfer this amount to your separate account every payday.','حوّل هذا المبلغ إلى حسابك المنفصل في يوم الراتب.')}</p><div class="hero-actions"><button class="primary" id="recordTransfer">${t('Record transfer','تسجيل التحويل')}</button><label class="date-pick" aria-label="${t('Transfer date','تاريخ التحويل')}"><span>📅</span><input type="date" id="transferDate" value="${esc(transferDateValue)}"></label></div>${heroSyncHtml()}</section>
   <section class="summary-grid"><article class="metric tap-metric" id="openIncome" role="button" tabindex="0"><span>${t('Monthly salary','الراتب الشهري')} <i class="metric-pen">${pencilSvg}</i></span><strong>${money(state.salary)}</strong><small>${extraIncomeTotal()>0?`＋ ${money(extraIncomeTotal())} ${t('extra this month','إضافي هذا الشهر')}`:t('Tap to edit or add extra income','اضغط للتعديل أو إضافة دخل إضافي')}</small></article><article class="metric"><span>${t('Available to spend','المتاح للصرف')}</span><strong class="${spendable()<0?'negative':'positive'}">${money(spendable())}</strong><small>${t('After all allocations','بعد جميع المخصصات')}</small></article></section>
@@ -497,16 +497,25 @@ document.addEventListener('click',e=>{
  b.textContent='…';b.disabled=true;
  Promise.resolve(refreshFx(true)).then(()=>{if(modalState&&m){if(modalState.type==='addform')showModal();else{const c=m.querySelector('#mExtraCur');if(c&&c.dispatchEvent)c.dispatchEvent(new Event('change'));}}document.querySelectorAll('.rate-refresh').forEach(x=>{x.textContent='↻';x.disabled=false;});});
 },true);
-function injectCss(){try{if(document.getElementById('mmm-extra-css'))return;try{const lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Pacifico&family=Lalezar&display=swap';(document.head||document.documentElement).appendChild(lk);}catch{}const st=document.createElement('style');st.id='mmm-extra-css';st.textContent=EXTRA_CSS;(document.head||document.documentElement).appendChild(st);}catch{}}
+function injectCss(){try{if(document.getElementById('mmm-extra-css'))return;try{const lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Tajawal:wght@800&display=swap';(document.head||document.documentElement).appendChild(lk);}catch{}const st=document.createElement('style');st.id='mmm-extra-css';st.textContent=EXTRA_CSS;(document.head||document.documentElement).appendChild(st);}catch{}}
 const EXTRA_CSS=`
-.main-top{flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:6px;padding-top:22px!important;padding-bottom:12px!important;text-align:center}
-.brand-center{display:flex;flex-direction:column;align-items:center;gap:6px}
-.main-top .logo{width:74px!important;height:74px!important;flex:0 0 74px!important;border-radius:22px!important;background:#ffffff26!important;box-shadow:inset 0 0 0 1.5px #ffffff4d;padding:5px!important;display:grid;place-items:center}
+.main-top{position:relative;display:block!important;text-align:center;padding:26px 16px 52px!important;overflow:visible!important}
+.banner-mark{position:absolute;right:-22px;top:-8px;width:150px;height:150px;opacity:.16;pointer-events:none}
+[dir=rtl] .banner-mark{right:auto;left:-22px}
+.banner-mark svg{width:100%;height:100%}
+.brand-center{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.main-top .logo{width:56px!important;height:56px!important;flex:0 0 56px!important;border-radius:18px!important;background:#ffffff26!important;box-shadow:inset 0 0 0 1.5px #ffffff4d;padding:4px!important;display:grid;place-items:center;margin-bottom:4px}
 .main-top .logo svg{width:100%;height:100%}
-.main-top h1{font-family:'Pacifico','Lalezar','Brush Script MT',cursive!important;font-weight:400!important;font-size:34px!important;line-height:1.15;margin:2px 0 0!important;color:#fff;letter-spacing:.3px;text-shadow:0 3px 12px #1b1f6a55}
-[dir=rtl] .main-top h1{font-family:'Lalezar','Pacifico',cursive!important;font-size:38px!important;letter-spacing:0}
-.main-top .brand-center p{font-size:12.5px;color:#e3ecff;margin:0}
-.main-top .top-tools{align-self:flex-end;margin-top:6px}
+.main-top h1{font-family:'Fredoka','Tajawal',system-ui,sans-serif!important;font-weight:600!important;font-size:clamp(26px,8.4vw,36px)!important;line-height:1.1;white-space:nowrap;margin:2px 0 0!important;color:#fff;letter-spacing:.2px;text-shadow:0 3px 12px #1b1f6a55}
+[dir=rtl] .main-top h1{font-family:'Tajawal','Fredoka',system-ui,sans-serif!important;font-weight:800!important;font-size:clamp(28px,9vw,38px)!important;letter-spacing:0}
+.main-top .brand-center p{font-size:13px;color:#e3ecff;margin:2px 0 0}
+.main-top .top-tools{position:absolute;left:50%;transform:translateX(-50%);bottom:-24px;display:flex;gap:6px;align-items:center;background:#fff;border-radius:18px;padding:6px;box-shadow:0 8px 22px #2b3a8a33,0 0 0 1px #e6ebf3;z-index:5;white-space:nowrap}
+.main-top .top-tools .icon-btn,.main-top .top-tools .lang-toggle,.main-top .top-tools select{background:#eef2f8!important;color:#1d2a44!important;border:1px solid #dde4ef!important;border-radius:12px!important;height:38px;font-size:13px!important;font-weight:650;margin:0;width:auto!important}
+.main-top .top-tools .icon-btn{display:inline-flex;align-items:center;gap:6px;padding:0 12px!important;width:auto}
+.main-top .top-tools .icon-btn svg{width:17px;height:17px}
+.main-top .top-tools .lang-toggle{padding:0 12px!important}
+.main-top .top-tools select{padding:0 10px!important;min-width:64px}
+.main-top+main{padding-top:44px}
 .eyebrow{font-size:12px!important;letter-spacing:1.6px!important}
 
 .modal-back{position:fixed;inset:0;background:#0b122066;display:flex;align-items:flex-end;justify-content:center;z-index:1000}
