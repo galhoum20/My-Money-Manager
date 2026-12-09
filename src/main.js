@@ -84,7 +84,8 @@ const nativeNote=(amt,cur)=>cur&&cur!==state.currency?` <small class="native-amt
 const curSelect=(cls,val)=>`<select class="${cls}">${subCurrencies.map(c=>`<option ${(val||state.currency)===c?'selected':''}>${c}</option>`).join('')}</select>`;
 const subMonthlyIn=(x,cur)=>fxConvert(num(x.amount),x.currency||'SAR',cur)/(x.period==='yearly'?12:1);
 const subscriptionRaw=x=>subMonthlyIn(x,state.currency);
-const subscriptionReserve=x=>isSkipped('subscription',x.id)?0:subscriptionRaw(x);
+const subReserveAt=(x,k)=>{if(x.period!=='yearly'||!x.renewMonth)return subscriptionRaw(x);const full=fxConvert(num(x.amount),x.currency||'SAR',state.currency),d=new Date(),cur=(d.getMonth()+k)%12,diff=(x.renewMonth-1-cur+12)%12;if(diff===0){const mk=todayISO().slice(0,7);return k===0&&x.paid&&x.paid[mk]?full/12:full;}return full/diff;};
+const subscriptionReserve=x=>isSkipped('subscription',x.id)?0:subReserveAt(x,0);
 const subscriptionMonthly=()=>(state.subscriptions||[]).reduce((a,x)=>a+subscriptionReserve(x),0);
 const cardName=id=>{const c=(state.cards||[]).find(x=>x.id===id);return c?c.name:''};
 const totalTransfer=()=>billMonthly()+installmentMonthly()+subscriptionMonthly()+emergencyMonthly()+extraMonthly();
@@ -267,7 +268,7 @@ function subEditCard(x){
  <div class="two"><label>${t('Price','السعر')}<input class="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${x.amount}"></label><label>${t('Currency','العملة')}<select class="currency">${subCurrencies.map(c=>`<option ${x.currency===c?'selected':''}>${c}</option>`).join('')}</select></label></div>
  <label>${t('Billed','يُدفع')}<select class="period"><option value="monthly" ${x.period!=='yearly'?'selected':''}>${t('Every month','كل شهر')}</option><option value="yearly" ${x.period==='yearly'?'selected':''}>${t('Every year','كل سنة')}</option></select></label>
  ${x.period==='yearly'?`<label>${t('Payment month (every year)','شهر الدفع (كل سنة)')}<select class="renew"><option value="0" ${x.renewMonth?'':'selected'}>—</option>${renewOpts(x.renewMonth)}</select></label>`:''}
- <div class="hint sub-hint rate-row"><span>${t('Counts as','يُحسب')} <b>${money(subMonthlyIn(x,state.currency))}</b> ${t('per month','شهريًا')}${x.currency!==state.currency?` (1 ${esc(x.currency)} = ${fxConvert(1,x.currency,state.currency).toFixed(4)} ${state.currency})`:''}</span>${rateBtn()}</div>
+ <div class="hint sub-hint rate-row"><span>${t('Save this month','ادخار هذا الشهر')}: <b>${money(subReserveAt(x,0))}</b>${x.currency!==state.currency?` (1 ${esc(x.currency)} = ${fxConvert(1,x.currency,state.currency).toFixed(4)} ${state.currency})`:''}</span>${rateBtn()}</div>
  ${(state.cards||[]).length?`<div class="acct-pick"><small>${t('Paid with card','مدفوع ببطاقة')}</small><div class="chips">${state.cards.map(c=>`<button type="button" class="chip ${c.id===x.cardId?'on':''}" data-card-pick="${c.id}" aria-pressed="${c.id===x.cardId}">💳 ${esc(c.name)}</button>`).join('')}</div></div>`:`<div class="hint">${t('Add your cards above (My payment cards) to choose one here.','أضف بطاقاتك أعلاه (بطاقاتي) لاختيار واحدة هنا.')}</div>`}
  ${accountPicker(x.accountId,'data-acct-pick')}
  <button class="save-bill" data-save-sub="${x.id}">💾 ${t('Save subscription','حفظ الاشتراك')}</button></div>`;
@@ -281,7 +282,7 @@ function subscriptionsPanel(){
  <details class="adv-settings"><summary>💳 ${t('My payment cards','بطاقاتي')} (${(state.cards||[]).length})</summary><div class="acct-add"><input id="newCardName" type="text" placeholder="${t('Card name, e.g. Visa 1234','اسم البطاقة، مثل: فيزا 1234')}"><button class="add" id="addCard">＋ ${t('Add','إضافة')}</button></div>${(state.cards||[]).map(c=>`<div class="acct-item"><span>💳</span><input class="card-name" data-card="${c.id}" value="${esc(c.name)}" aria-label="${t('Card name','اسم البطاقة')}"><button class="remove" data-remove-card="${c.id}" aria-label="${t('Remove card','حذف البطاقة')}">×</button></div>`).join('')}</details>
  <div class="ov-actions sub-add-row"><button class="add" id="addSub">＋ ${t('Add subscription','إضافة اشتراك')}</button></div>
  ${catChips?`<div class="sub-chips"><small>${t('By category','حسب التصنيف')}</small>${catChips}</div>`:''}${cardChips?`<div class="sub-chips"><small>${t('By card','حسب البطاقة')}</small>${cardChips}</div>`:''}
- ${subs.length?`${listToggle('subs',subs.length)}<div ${listOpen('subs')?'':'hidden'}>${subs.map(x=>editingBills.has(x.id)?subEditCard(x):subViewCard(x)).join('')}</div><div class="total-line"><span>${t('Total subscriptions per month','إجمالي الاشتراكات شهريًا')}</span><strong>${money(subscriptionMonthly())}</strong></div><div class="total-line"><span>${t('Total per year','الإجمالي سنويًا')}</span><strong>${money(subscriptionMonthly()*12)}</strong></div>`:`<p class="empty">${t('No subscriptions added yet.','لا توجد اشتراكات بعد.')}</p>`}`;
+ ${subs.length?`${listToggle('subs',subs.length)}<div ${listOpen('subs')?'':'hidden'}>${subs.map(x=>editingBills.has(x.id)?subEditCard(x):subViewCard(x)).join('')}</div><div class="total-line"><span>${t('Total subscriptions per month','إجمالي الاشتراكات شهريًا')}</span><strong>${money(subscriptionMonthly())}</strong></div><div class="total-line"><span>${t('Total per year','الإجمالي سنويًا')}</span><strong>${money(subs.reduce((a,x)=>a+subMonthlyIn(x,state.currency)*12,0))}</strong></div>`:`<p class="empty">${t('No subscriptions added yet.','لا توجد اشتراكات بعد.')}</p>`}`;
  return foldPanel('subs','📱',t('Subscriptions','الاشتراكات'),money(subscriptionMonthly()),body);
 }
 function addSubscription(){const id=state.nextId++;state.subscriptions.unshift({id,name:t('New subscription','اشتراك جديد'),amount:0,currency:state.currency&&subCurrencies.includes(state.currency)?state.currency:'SAR',period:'monthly',renewMonth:new Date().getMonth()+1,category:'streaming',cardId:null,accountId:null});uiSet('fold:subs',true);uiSet('list:subs',true);editingBills.add(id);save();render();focusNew(id);}
@@ -315,7 +316,7 @@ function planProjection(){
  for(let k=0;k<12;k++){
   const bills=bp.map(x=>[x.b.name,x.v[k]]).filter(x=>x[1]>0);
   const inst=state.installments.map(x=>{const sch=installmentSchedule(x);const on=k===0?installmentReserve(x):(sch.some(r=>!r.paid&&monthsUntil(r.date)>=k)?instAmtApp(x):0);return [x.name,on];}).filter(x=>x[1]>0);
-  const subs=(state.subscriptions||[]).map(x=>[x.name,k===0?subscriptionReserve(x):subscriptionRaw(x)]).filter(x=>x[1]>0);
+  const subs=(state.subscriptions||[]).map(x=>[x.name,isSkipped('subscription',x.id)?0:subReserveAt(x,k)]).filter(x=>x[1]>0);
   const em=k===0?emergencyMonthly():emergencyRaw(),ex=k===0?extraMonthly():extraRaw();
   const sum=a=>a.reduce((t0,x)=>t0+x[1],0);
   const d=new Date(new Date().getFullYear(),new Date().getMonth()+k,1);
