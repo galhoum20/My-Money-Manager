@@ -523,6 +523,14 @@ html,body{overflow-x:hidden;max-width:100%}
 .due-head{align-items:flex-start!important;gap:10px}
 .due-all{display:flex!important;flex-direction:column;align-items:center;gap:6px;margin:0!important;font-size:11px;font-weight:650;color:#59667a;cursor:pointer}
 .due-list{margin-top:6px}
+.due-all .switch,.due-row .switch{width:46px!important;height:26px!important;flex:0 0 46px!important;display:inline-block!important}
+.due-all .switch i,.due-row .switch i{border-radius:26px!important}
+.due-group{display:flex;justify-content:space-between;align-items:center;margin:14px 0 2px;padding:8px 2px 6px;border-top:4px solid #1e63d6;font-size:13px;font-weight:800;color:#172033}
+.due-group:first-child{margin-top:6px}
+.due-group.g-installment{border-top-color:#f59e0b}
+.due-group.g-subscription{border-top-color:#16845f}
+.due-group b{font-size:13px;color:#59667a}
+
 .due-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #eef1f6}
 .due-row:last-child{border-bottom:none}
 .due-ico{font-size:22px;flex:0 0 28px;text-align:center}
@@ -589,14 +597,15 @@ function dueThisMonth(){
  const mk=todayISO().slice(0,7),out=[];
  state.bills.forEach(b=>{if(!(num(b.annual)>0))return;billSchedule(b).forEach(r=>{if(r.date.slice(0,7)===mk)out.push({kind:'bill',id:b.id,name:b.name,icon:categories[b.category]||'📄',date:r.date,amount:r.amount,paid:!!r.paid});});});
  state.installments.forEach(x=>{installmentSchedule(x).forEach(r=>{if(r.date.slice(0,7)===mk)out.push({kind:'installment',id:x.id,name:x.name,icon:'💳',date:r.date,amount:r.amount,paid:!!r.paid});});});
- out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ const ord={bill:0,installment:1};out.sort((a,b)=>(ord[a.kind]-ord[b.kind])||(a.date<b.date?-1:a.date>b.date?1:0));
  (state.subscriptions||[]).forEach(x=>{if(isSkipped('subscription',x.id)||!(subscriptionRaw(x)>0))return;out.push({kind:'subscription',id:x.id,name:x.name,icon:subCategories[x.category]||'📦',date:'',amount:subscriptionRaw(x),paid:!!(x.paid&&x.paid[mk])});});
  return out;
 }
 function dueCardHtml(){
  const items=dueThisMonth();if(!items.length)return '';
  const paidN=items.filter(i=>i.paid).length,left=items.filter(i=>!i.paid).reduce((a,i)=>a+i.amount,0);
- const rows=items.map((i,n)=>`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${kindLabel(i.kind)} · ${i.date?esc(i.date):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`).join('');
+ const gl={bill:['🧾',t('Bills','الفواتير')],installment:['💳',t('Installments','الأقساط')],subscription:['📱',t('Subscriptions','الاشتراكات')]};
+ const rows=items.map((i,n)=>(n===0||items[n-1].kind!==i.kind?(()=>{const g=items.filter(z=>z.kind===i.kind);return `<div class="due-group g-${i.kind}"><span>${gl[i.kind][0]} ${gl[i.kind][1]} · ${g.length}</span><b>${money(g.reduce((a,z)=>a+z.amount,0))}</b></div>`;})():'')+`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${kindLabel(i.kind)} · ${i.date?esc(i.date):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`).join('');
  return `<section class="panel due-panel"><div class="section-head due-head"><div><h2>🗓 ${t('Due this month','المستحق هذا الشهر')}</h2><p>${paidN}/${items.length} ${t('paid','مدفوعة')} · ${t('Remaining','المتبقي')}: <b>${money(left)}</b></p></div><label class="due-all"><span>${t('All paid','الكل مدفوع')}</span><span class="switch"><input type="checkbox" id="dueAll" ${paidN===items.length?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span></label></div><div class="due-list">${rows}</div></section>`;
 }
 function applyDue(it,on,quiet){
