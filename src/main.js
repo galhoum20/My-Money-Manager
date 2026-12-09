@@ -23,7 +23,7 @@ function migrate(raw={}) {
  s.extraIncome=(Array.isArray(raw.extraIncome)?raw.extraIncome:[]).filter(e=>e&&e.id!==undefined).map(e=>({id:e.id,month:String(e.month||todayISO().slice(0,7)),amount:Number(e.amount)||0,currency:e.currency||'SAR',note:String(e.note||'')}));
  s.cards=(Array.isArray(raw.cards)?raw.cards:[]).filter(c=>c&&c.id!==undefined).map(c=>({id:c.id,name:String(c.name||'Card')}));
  s.subscriptions=(Array.isArray(raw.subscriptions)?raw.subscriptions:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Subscription',amount:Number(x.amount)||0,currency:x.currency||'SAR',period:x.period==='yearly'?'yearly':'monthly',renewMonth:Math.min(12,Math.max(0,Math.floor(Number(x.renewMonth)||0))),category:x.category||'other',cardId:x.cardId??null,accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
- s.debts=(Array.isArray(raw.debts)?raw.debts:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Debt',who:x.who||'',amount:Number(x.amount)||0,currency:x.currency||'SAR',freq:[0,1,3,6].includes(Number(x.freq))?Number(x.freq):1,count:Math.max(1,Math.floor(Number(x.count)||1)),firstDueDate:x.firstDueDate||todayISO(),accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
+ s.debts=(Array.isArray(raw.debts)?raw.debts:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Debt',who:x.who||'',amount:Number(x.amount)||0,currency:x.currency||'SAR',freq:Number.isFinite(Number(x.freq))?Math.max(0,Math.floor(Number(x.freq))):1,count:Math.max(1,Math.floor(Number(x.count)||1)),over:Math.max(0,Math.floor(Number(x.over)||((Number(x.freq)||0)*(Math.floor(Number(x.count))||0)))),adjust:!!x.adjust,amts:(x.amts&&typeof x.amts==='object')?x.amts:{},firstDueDate:x.firstDueDate||todayISO(),accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
  s.fx={rates:{...((raw.fx&&raw.fx.rates)||{})},updatedAt:Number(raw.fx&&raw.fx.updatedAt)||0,source:String((raw.fx&&raw.fx.source)||'')};
  s.history=(Array.isArray(s.history)?s.history:[]).map((h,i)=>({...h,id:h.id??Date.now()+i}));
  s.nextId=Math.max(Number(s.nextId)||1,...s.bills.map(x=>Number(x.id)+1),...s.installments.map(x=>Number(x.id)+1),...s.accounts.map(x=>Number(x.id)+1),...s.subscriptions.map(x=>Number(x.id)+1),...s.debts.map(x=>Number(x.id)+1),...s.cards.map(x=>Number(x.id)+1),...s.extraIncome.map(x=>Number(x.id)+1)); return s;
@@ -89,10 +89,11 @@ const subReserveAt=(x,k)=>{if(x.period!=='yearly'||!x.renewMonth)return subscrip
 const subscriptionReserve=x=>isSkipped('subscription',x.id)?0:subReserveAt(x,0);
 const subscriptionMonthly=()=>(state.subscriptions||[]).reduce((a,x)=>a+subscriptionReserve(x),0);
 const cardName=id=>{const c=(state.cards||[]).find(x=>x.id===id);return c?c.name:''};
-const debtFreqLabel=f=>f===0?t('All at once','دفعة واحدة'):f===1?t('Every month','كل شهر'):f===3?t('Every 3 months','كل 3 أشهر'):t('Every 6 months','كل 6 أشهر');
+const debtFreqLabel=f=>f===0?t('All at once','دفعة واحدة'):f===1?t('Every month','كل شهر'):t(`Every ${f} months`,`كل ${f} أشهر`);
 const debtAmtApp=d=>fxConvert(num(d.amount),d.currency||'SAR',state.currency);
-const debtCount=d=>Number(d.freq)===0?1:Math.min(600,Math.max(1,Math.floor(num(d.count))||1));
-const debtSchedule=d=>{const f=Number(d.freq)||0,n=debtCount(d),first=d.firstDueDate||todayISO(),per=debtAmtApp(d)/n,rows=[];for(let k=0;k<n;k++){const dt=addMonths(first,k*(f||1));rows.push({date:dt,amount:per,paid:!!(d.paid&&d.paid[dt])});}return rows;};
+const debtCount=d=>{const f=Number(d.freq)||0;if(f===0)return 1;const o=Math.floor(num(d.over));return Math.min(600,Math.max(1,o>0?Math.ceil(o/f):(Math.floor(num(d.count))||1)));};
+const debtNative=d=>{const n=debtCount(d),tot=num(d.amount);if(!d.adjust)return Array(n).fill(tot/n);const a=d.amts||{},has=k=>a[k]!==undefined&&a[k]!=='';let set=0,unset=0;for(let k=0;k<n;k++){if(has(k))set+=num(a[k]);else unset++;}const rest=Math.max(0,tot-set)/Math.max(1,unset);return Array.from({length:n},(_,k)=>has(k)?num(a[k]):rest);};
+const debtSchedule=d=>{const f=Number(d.freq)||0,first=d.firstDueDate||todayISO(),am=debtNative(d),rows=[];for(let k=0;k<am.length;k++){const dt=addMonths(first,k*(f||1));rows.push({date:dt,amount:fxConvert(am[k],d.currency||'SAR',state.currency),paid:!!(d.paid&&d.paid[dt])});}return rows;};
 const debtReserveAt=(d,k)=>{const un=debtSchedule(d).filter(r=>!r.paid);if(k===0){const now=un.filter(r=>monthsUntil(r.date)<=0).reduce((a,r)=>a+r.amount,0);if(now>0)return now;}const nx=un.find(r=>monthsUntil(r.date)>=k);return nx?nx.amount/Math.max(1,monthsUntil(nx.date)-k):0;};
 const debtReserve=d=>isSkipped('debt',d.id)?0:debtReserveAt(d,0);
 const debtMonthly=()=>(state.debts||[]).reduce((a,d)=>a+debtReserve(d),0);
@@ -290,14 +291,16 @@ function debtViewCard(d){
  return `<div class="entry bill-view debt-entry" data-id="${d.id}" data-type="debt-view"><div class="bill-view-head"><span class="bill-icon">🤝</span><div class="bill-view-title"><strong>${esc(d.name)}</strong><small>${d.who?`${t('To','إلى')} ${esc(d.who)} · `:''}${money(debtAmtApp(d))}${nativeNote(d.amount,d.currency)} · ${debtFreqLabel(Number(d.freq)||0)}${acctTag(d.accountId)}</small></div><button class="edit-pencil" data-edit="${d.id}" aria-label="${t('Edit debt','تعديل الدين')}">${pencilSvg}</button></div><div class="bill-stats"><div><small>${t('Remaining','المتبقي')}</small><b>${money(rem)}</b></div><div><small>${t('Payments','الدفعات')}</small><b>${paidN}/${rows.length}</b></div><div><small>${t('Save this month','ادخر هذا الشهر')}</small><b>${money(debtReserveAt(d,0))}</b></div></div>${next?`<div class="schedule">${scheduleRowHtml(next).replace('data-paid-toggle','data-debt-pay')}</div>`:`<div class="skip-note">✓ ${t('Fully paid','تم السداد بالكامل')}</div>`}${isSkipped('debt',d.id)?`<div class="skip-note">⏸ ${t('Skipped this month - not counted in the transfer','متخطى هذا الشهر - غير محسوب في التحويل')}</div>`:''}</div>`;
 }
 function debtEditCard(d){
- const f=Number(d.freq)||0;
+ const f=Number(d.freq)||0,n=debtCount(d),am=debtNative(d),setSum=d.adjust?am.reduce((a,v)=>a+v,0):num(d.amount);
  return `<div class="entry" data-id="${d.id}" data-type="debt"><div class="entry-title"><span class="bill-icon">🤝</span><input class="name" aria-label="${t('Debt name','اسم الدين')}" value="${esc(d.name)}"><button class="remove" data-remove-debt="${d.id}" aria-label="${t('Remove debt','حذف الدين')}">×</button></div>
  <label>${t('Owed to (who)','لمن الدين')}<input class="who" type="text" value="${esc(d.who)}"></label>
  <div class="two"><label>${t('Total amount','إجمالي الدين')}<input class="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${d.amount}"></label><label>${t('Currency','العملة')}<select class="currency">${subCurrencies.map(c=>`<option ${d.currency===c?'selected':''}>${c}</option>`).join('')}</select></label></div>
- <label>${t('Payment','طريقة السداد')}<select class="freq">${[1,3,6,0].map(v=>`<option value="${v}" ${f===v?'selected':''}>${debtFreqLabel(v)}</option>`).join('')}</select></label>
- ${f?`<label>${t('Number of payments','عدد الدفعات')}<input class="count" type="number" inputmode="numeric" min="1" step="1" value="${debtCount(d)}"></label>`:''}
+ <label>${t('How to pay','طريقة السداد')}<select class="ptype"><option value="parts" ${f?'selected':''}>${t('In payments','على دفعات')}</option><option value="once" ${f?'':'selected'}>${t('All at once','دفعة واحدة')}</option></select></label>
+ ${f?`<div class="two"><label>${t('Pay over (months)','السداد خلال (أشهر)')}<input class="over" type="number" inputmode="numeric" min="1" step="1" value="${Math.floor(num(d.over))||n*f}"></label><label>${t('Every (months)','كل (أشهر)')}<input class="every" type="number" inputmode="numeric" min="1" step="1" value="${f}"></label></div><div class="hint">${n} ${t('payments','دفعات')} · ${debtFreqLabel(f)}</div>`:''}
  <label>${f?t('First payment date','تاريخ أول دفعة'):t('Payment date (month)','تاريخ السداد (الشهر)')}<input class="due-date" type="date" value="${esc(d.firstDueDate)}"></label>
- <div class="hint rate-row"><span>${t('Each payment','كل دفعة')}: <b>${money(debtAmtApp(d)/debtCount(d))}</b> · ${t('Save this month','ادخر هذا الشهر')}: <b>${money(debtReserveAt(d,0))}</b></span>${rateBtn()}</div>
+ ${f?`<label>${t('Payment amounts','مبالغ الدفعات')}<select class="adjust"><option value="0" ${d.adjust?'':'selected'}>${t('Equal payments','دفعات متساوية')}</option><option value="1" ${d.adjust?'selected':''}>${t('Adjustable (set each payment)','قابلة للتعديل (حدد كل دفعة)')}</option></select></label>`:''}
+ ${f&&d.adjust?`<div class="adj-list">${am.map((v,k)=>`<label class="adj-row"><span>${k+1}. ${esc(addMonths(d.firstDueDate||todayISO(),k*f))}</span><input class="adj-amt" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.01" value="${Math.round(v*100)/100}"></label>`).join('')}</div><div class="hint ${Math.abs(setSum-num(d.amount))>0.01?'warn-text':''}">${t('Payments total','مجموع الدفعات')}: <b>${setSum.toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${esc(d.currency)}</b> / ${t('Debt','الدين')}: ${num(d.amount)} ${esc(d.currency)}</div>`:''}
+ <div class="hint rate-row"><span>${d.adjust&&f?'':`${t('Each payment','كل دفعة')}: <b>${money(debtAmtApp(d)/n)}</b> · `}${t('Save this month','ادخر هذا الشهر')}: <b>${money(debtReserveAt(d,0))}</b></span>${rateBtn()}</div>
  ${accountPicker(d.accountId,'data-debt-acct')}
  <button class="save-bill" data-save-debt="${d.id}">💾 ${t('Save debt','حفظ الدين')}</button></div>`;
 }
@@ -427,7 +430,7 @@ function showModal(){
  if(modalState.type==='addchoice')m.querySelectorAll('[data-choose]').forEach(b=>b.onclick=()=>{const kind=b.dataset.choose;modalState={type:'addform',kind,draft:newDraft(kind)};showModal();const f=document.querySelector('#mmmModal #dName');if(f&&f.focus)f.focus();});
  if(modalState.type==='addform')bindAddForm(m);
 }
-const newDraft=kind=>kind==='bill'?{name:'',category:'other',annual:'',currency:'SAR',freq:'12',custom:'',first:todayISO(),balance:'',accountId:null}:kind==='debt'?{name:'',who:'',amount:'',currency:'SAR',freq:'1',count:'6',first:todayISO(),accountId:null}:kind==='installment'?{name:'',amount:'',currency:'SAR',months:'12',first:todayISO(),accountId:null}:{name:'',category:'streaming',amount:'',currency:'SAR',period:'monthly',renewMonth:String(new Date().getMonth()+1),cardId:null,accountId:null};
+const newDraft=kind=>kind==='bill'?{name:'',category:'other',annual:'',currency:'SAR',freq:'12',custom:'',first:todayISO(),balance:'',accountId:null}:kind==='debt'?{name:'',who:'',amount:'',currency:'SAR',type:'parts',freq:'1',over:'6',adj:'0',first:todayISO(),accountId:null}:kind==='installment'?{name:'',amount:'',currency:'SAR',months:'12',first:todayISO(),accountId:null}:{name:'',category:'streaming',amount:'',currency:'SAR',period:'monthly',renewMonth:String(new Date().getMonth()+1),cardId:null,accountId:null};
 function addChoiceBody(){
  return `<div class="modal-head"><h3>＋ ${t('Add','إضافة')}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div><p class="hint">${t('What do you want to add?','ماذا تريد أن تضيف؟')}</p>
  <div class="choice-grid"><button class="choice" data-choose="bill"><i>🧾</i><span><b>${t('Bill','فاتورة')}</b><small>${t('A yearly total paid in parts','إجمالي سنوي يُدفع على دفعات')}</small></span></button><button class="choice" data-choose="installment"><i>💳</i><span><b>${t('Installment','قسط')}</b><small>${t('A fixed monthly payment for some months','دفعة شهرية ثابتة لعدة أشهر')}</small></span></button><button class="choice" data-choose="subscription"><i>📱</i><span><b>${t('Subscription','اشتراك')}</b><small>${t('Apps, streaming, programs…','تطبيقات، مشاهدة، برامج…')}</small></span></button><button class="choice" data-choose="debt"><i>🤝</i><span><b>${t('Debt','دين')}</b><small>${t('Money you owe someone','مبلغ تدين به لشخص')}</small></span></button></div>`;
@@ -443,7 +446,7 @@ function addFormBody(){
   <div class="two"><label>${t('Pay it every','أدفعها كل')}<select id="dFreq">${opt(['1','3','6','12','custom'],d.freq,c=>c==='1'?t('Month','شهر'):c==='3'?t('3 months','3 أشهر'):c==='6'?t('6 months','6 أشهر'):c==='12'?t('Year','سنة'):t('Custom','مخصص'))}</select></label><label id="dCustomWrap" style="${d.freq==='custom'?'':'display:none'}">${t('Custom months','عدد الأشهر المخصص')}<input id="dCustom" type="number" min="1" step="1" value="${esc(d.custom)}"></label></div>
   <label>${t('First payment date','تاريخ أول دفعة')}<input id="dFirst" type="date" value="${esc(d.first)}"></label>
   <label>${t('Already saved for this bill','المبلغ المدخر لهذه الفاتورة')} (${state.currency})<input id="dBal" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.balance)}"></label>${accts}`;
- else if(k==='debt')fields=`<label>${t('Owed to (who)','لمن الدين')}<input id="dWho" type="text" value="${esc(d.who)}"></label><div class="two"><label>${t('Total amount','إجمالي الدين')}<input id="dAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.amount)}"></label>${cur}</div><label>${t('Payment','طريقة السداد')}<select id="dFreq">${[1,3,6,0].map(v=>`<option value="${v}" ${String(d.freq)===String(v)?'selected':''}>${debtFreqLabel(v)}</option>`).join('')}</select></label><div id="dCountWrap" ${String(d.freq)==='0'?'style="display:none"':''}><label>${t('Number of payments','عدد الدفعات')}<input id="dCount" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.count)}"></label></div><label>${t('First payment date (for one payment: the payment date)','تاريخ أول دفعة (للدفعة الواحدة: تاريخ السداد)')}<input id="dFirst" type="date" value="${esc(d.first)}"></label>${accts}`;
+ else if(k==='debt')fields=`<label>${t('Owed to (who)','لمن الدين')}<input id="dWho" type="text" value="${esc(d.who)}"></label><div class="two"><label>${t('Total amount','إجمالي الدين')}<input id="dAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.amount)}"></label>${cur}</div><label>${t('How to pay','طريقة السداد')}<select id="dType"><option value="parts" ${d.type!=='once'?'selected':''}>${t('In payments','على دفعات')}</option><option value="once" ${d.type==='once'?'selected':''}>${t('All at once','دفعة واحدة')}</option></select></label><div id="dPartsWrap" ${d.type==='once'?'style="display:none"':''}><div class="two"><label>${t('Pay over (months)','السداد خلال (أشهر)')}<input id="dOver" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.over)}"></label><label>${t('Every (months)','كل (أشهر)')}<input id="dEvery" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.freq)}"></label></div><label>${t('Payment amounts','مبالغ الدفعات')}<select id="dAdj"><option value="0" ${d.adj!=='1'?'selected':''}>${t('Equal payments','دفعات متساوية')}</option><option value="1" ${d.adj==='1'?'selected':''}>${t('Adjustable (set each payment)','قابلة للتعديل (حدد كل دفعة)')}</option></select></label><div class="hint">${t('For adjustable payments, set each amount after saving.','للدفعات القابلة للتعديل، حدد كل مبلغ بعد الحفظ.')}</div></div><label>${t('First payment date (for one payment: the payment date)','تاريخ أول دفعة (للدفعة الواحدة: تاريخ السداد)')}<input id="dFirst" type="date" value="${esc(d.first)}"></label>${accts}`;
  else if(k==='installment')fields=`<div class="two"><label>${t('Monthly payment','القسط الشهري')}<input id="dAmt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(d.amount)}"></label>${cur}</div>
   <div class="two"><label>${t('Number of months','عدد الأشهر')}<input id="dMonths" type="number" inputmode="numeric" min="1" step="1" value="${esc(d.months)}"></label><label>${t('First payment date','تاريخ أول دفعة')}<input id="dFirst" type="date" value="${esc(d.first)}"></label></div>${accts}`;
  else fields=`<label>${t('Category','التصنيف')}<select id="dCat">${opt(Object.keys(subCategories),d.category,c=>`${subCategories[c]} ${subCategoryLabel(c)}`)}</select></label>
@@ -460,7 +463,7 @@ function readDraft(m){
  const set=(key,id)=>{const x=v(id);if(x!==undefined)d[key]=x;};
  set('name','#dName');set('currency','#dCur');
  if(modalState.kind==='bill'){set('category','#dCat');set('annual','#dAmt');set('freq','#dFreq');set('custom','#dCustom');set('first','#dFirst');set('balance','#dBal');}
- else if(modalState.kind==='debt'){set('who','#dWho');set('amount','#dAmt');set('freq','#dFreq');set('count','#dCount');set('first','#dFirst');}
+ else if(modalState.kind==='debt'){set('who','#dWho');set('amount','#dAmt');set('type','#dType');set('over','#dOver');set('freq','#dEvery');set('adj','#dAdj');set('first','#dFirst');}
  else if(modalState.kind==='installment'){set('amount','#dAmt');set('months','#dMonths');set('first','#dFirst');}
  else{set('category','#dCat');set('amount','#dAmt');set('period','#dPeriod');set('renewMonth','#dRenew');}
  return d;
@@ -469,13 +472,14 @@ function bindAddForm(m){
  const q=sel=>m.querySelector(sel);
  const rate=()=>{const d=readDraft(m),amt=num(d.annual!==undefined&&modalState.kind==='bill'?d.annual:d.amount),cur=d.currency||'SAR';const r=q('#dRate .rate-text');if(r)r.textContent=cur===state.currency?fxInfo():`1 ${cur} = ${fxConvert(1,cur,state.currency).toFixed(4)} ${state.currency}${amt>0?` · ${amt} ${cur} = ${money(fxConvert(amt,cur,state.currency))}`:''} · ${fxInfo()}`;};
  const a=q('#dAmt'),c=q('#dCur');if(a)a.oninput=rate;if(c)c.onchange=rate;rate();
- const fr=q('#dFreq');if(fr)fr.onchange=()=>{if(modalState.kind==='debt'){const w=q('#dCountWrap');if(w)w.style.display=fr.value==='0'?'none':'';}else{q('#dCustomWrap').style.display=fr.value==='custom'?'':'none';}};
+ const fr=q('#dFreq');if(fr)fr.onchange=()=>{q('#dCustomWrap').style.display=fr.value==='custom'?'':'none';};
+ const ty=q('#dType');if(ty)ty.onchange=()=>{const w=q('#dPartsWrap');if(w)w.style.display=ty.value==='once'?'none':'';};
  m.querySelectorAll('[data-dacct]').forEach(b=>b.onclick=()=>{const d=readDraft(m),id=Number(b.dataset.dacct);d.accountId=d.accountId===id?null:id;showModal();});
  m.querySelectorAll('[data-dcard]').forEach(b=>b.onclick=()=>{const d=readDraft(m),id=Number(b.dataset.dcard);d.cardId=d.cardId===id?null:id;showModal();});
  q('#dSave').onclick=()=>{
   const d=readDraft(m),k=modalState.kind,id=state.nextId++,cur=d.currency||'SAR';
   if(k==='bill'){const f=d.freq==='custom'?Math.max(1,Math.floor(num(d.custom))||1):Number(d.freq)||12;state.bills.unshift({id,name:(d.name||'').trim()||t('New bill','فاتورة جديدة'),category:d.category||'other',annual:num(d.annual),currency:cur,accountId:d.accountId??null,frequencyMonths:f,firstDueDate:d.first||todayISO(),balance:num(d.balance),paid:{},payments:[]});uiSet('list:bills',true);}
-  else if(k==='debt'){const f=[0,1,3,6].includes(Number(d.freq))?Number(d.freq):1;(state.debts=state.debts||[]).unshift({id,name:(d.name||'').trim()||t('New debt','دين جديد'),who:(d.who||'').trim(),amount:num(d.amount),currency:cur,freq:f,count:f===0?1:Math.max(1,Math.floor(num(d.count))||1),firstDueDate:d.first||todayISO(),accountId:d.accountId??null,paid:{}});uiSet('fold:debts',true);uiSet('list:debts',true);}
+  else if(k==='debt'){const once=d.type==='once',f=once?0:Math.max(1,Math.floor(num(d.freq))||1),ov=once?0:Math.max(1,Math.floor(num(d.over))||f);(state.debts=state.debts||[]).unshift({id,name:(d.name||'').trim()||t('New debt','دين جديد'),who:(d.who||'').trim(),amount:num(d.amount),currency:cur,freq:f,over:ov,count:once?1:Math.ceil(ov/f),adjust:!once&&d.adj==='1',amts:{},firstDueDate:d.first||todayISO(),accountId:d.accountId??null,paid:{}});uiSet('fold:debts',true);uiSet('list:debts',true);}
   else if(k==='installment'){state.installments.unshift({id,name:(d.name||'').trim()||t('New installment','قسط جديد'),amount:num(d.amount),currency:cur,accountId:d.accountId??null,months:Math.max(1,Math.floor(num(d.months))||1),firstDueDate:d.first||todayISO(),paid:{}});uiSet('list:installments',true);}
   else{state.subscriptions.unshift({id,name:(d.name||'').trim()||t('New subscription','اشتراك جديد'),amount:num(d.amount),currency:cur,period:d.period==='yearly'?'yearly':'monthly',renewMonth:Number(d.renewMonth)||0,category:d.category||'other',cardId:d.cardId??null,accountId:d.accountId??null});uiSet('list:subs',true);}
   save();render();dismissModal();
@@ -580,6 +584,10 @@ html,body{overflow-x:hidden;max-width:100%}
 .due-group.g-installment{border-top-color:#f59e0b}
 .due-group.g-debt{border-top-color:#d6455d}
 .dot.debts{background:#8b5cf6}
+.adj-list{display:grid;gap:8px;margin:6px 0}
+.adj-row{display:flex!important;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.adj-row input{width:120px!important;flex:0 0 120px}
+.warn-text{color:#b45309}
 .due-group.g-subscription{border-top-color:#16845f}
 .due-group b{font-size:13px;color:#59667a}
 
@@ -767,8 +775,11 @@ document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id
   on('.who',e=>{item.who=e.target.value;save();render()});
   on('.amount',e=>{item.amount=num(e.target.value);save();render()});
   on('.currency',e=>{item.currency=e.target.value;save();render()});
-  on('.freq',e=>{item.freq=Number(e.target.value);if(item.freq===0)item.count=1;else if(item.count<2)item.count=6;save();render()});
-  on('.count',e=>{item.count=Math.max(1,Math.floor(num(e.target.value))||1);save();render()});
+  on('.ptype',e=>{if(e.target.value==='once'){item.freq=0;item.count=1;item.adjust=false;}else{item.freq=1;item.over=Math.max(2,Math.floor(num(item.over))||6);item.count=item.over;}save();render()});
+  on('.over',e=>{item.over=Math.max(1,Math.floor(num(e.target.value))||1);item.count=Math.ceil(item.over/Math.max(1,item.freq));save();render()});
+  on('.every',e=>{item.freq=Math.max(1,Math.floor(num(e.target.value))||1);item.count=Math.ceil(Math.max(1,num(item.over))/item.freq);save();render()});
+  on('.adjust',e=>{item.adjust=e.target.value==='1';if(!item.adjust)item.amts={};save();render()});
+  el.querySelectorAll('.adj-amt').forEach(i=>i.onchange=e=>{item.amts=item.amts||{};item.amts[i.dataset.k]=e.target.value===''?'':num(e.target.value);save();render()});
   on('.due-date',e=>{item.firstDueDate=e.target.value||todayISO();save();render()});
   const sv=el.querySelector('[data-save-debt]');if(sv)sv.onclick=()=>{editingBills.delete(id);save();render()};
   el.querySelectorAll('[data-debt-acct]').forEach(b=>b.onclick=()=>{const aid=Number(b.dataset.debtAcct);item.accountId=item.accountId===aid?null:aid;const y=window.scrollY;save();render();window.scrollTo(0,y);});
