@@ -46,3 +46,16 @@ details.fold{padding:0}details.fold>summary{list-style:none;display:flex;align-i
 .sub-stats{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
 .head-total{font-size:15px!important;color:#172033!important;margin:6px 0 0!important}.head-total b{font-weight:800}
 .formula-note{margin-top:12px}
+.plan-open-btn{width:100%;margin:2px 0 8px;padding:13px 14px;border-radius:14px;background:#e6f3ee;color:#1d6f55;font-weight:750;font-size:15px;border:none;text-align:center}
+.plan-top{gap:10px;justify-content:flex-start}.plan-title h1{font-size:18px;margin:0}
+.plan-note-top{margin:12px 2px}
+.plan-list{padding:6px 14px}
+.plan-month{border-bottom:1px solid #e8ecf3}.plan-month:last-child{border-bottom:none}
+.plan-head{width:100%;display:flex;align-items:center;gap:10px;background:transparent;border:none;padding:15px 2px;text-align:start;color:inherit;font:inherit}
+.plan-name{flex:1;font-weight:750;font-size:16px;display:flex;flex-direction:column}.plan-name small{font-size:11.5px;font-weight:650;color:#1e9b75}
+.plan-total{font-weight:800;font-size:15px;color:#172033}
+.plan-head .fold-chev{transition:transform .2s;display:flex;color:#788498}.plan-month.open .fold-chev{transform:rotate(180deg)}
+.plan-month.now .plan-name{color:#1d6f55}
+.plan-body{padding:0 2px 12px}
+.plan-items{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:12.5px;color:#788498;padding:0 0 6px 20px}
+.plan-items b{font-weight:600;color:#59667a}
