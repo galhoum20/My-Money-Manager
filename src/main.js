@@ -44,7 +44,7 @@ let moneyReveal=false;
 const withReveal=fn=>{const o=moneyReveal;moneyReveal=true;try{return fn();}finally{moneyReveal=o;}};
 const hiddenNow=()=>false;
 const moneyH=n=>state.hideAmounts?'••••••':money(n);
-const rnd=n=>state.roundTen?Math.round(Number(n||0)/10)*10:Math.round(Number(n||0));
+const rnd=n=>{const v=Number(n||0);if(!state.roundTen)return Math.round(v);if(v>0&&v<5)return 5;if(v<0&&v>-5)return -5;return Math.round(v/10)*10;};
 const money=n=>hiddenNow()?'••••••':`${rnd(n).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:0,maximumFractionDigits:0})} ${state.currency}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const t=(en,ar)=>state.language==='ar'?ar:en;
