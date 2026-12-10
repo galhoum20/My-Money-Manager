@@ -38,7 +38,7 @@ jobs:
           mkdir -p assets
           if [ -f assests/icon.png ]; then cp assests/icon.png assets/icon.png; fi
           test -f assets/icon.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#043229' --iconBackgroundColorDark '#043229'
+          npx capacitor-assets generate --android --iconBackgroundColor '#fbfaf4' --iconBackgroundColorDark '#fbfaf4'
 
       - name: Sync Capacitor
         run: npx cap sync android

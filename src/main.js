@@ -172,7 +172,7 @@ function render(){
   const debtRows=(state.debts||[]).map(x=>{const rows=debtSchedule(x),paid=rows.filter(r=>r.paid).length;return ovRow({kind:'debt',id:x.id,icon:'🤝',name:esc(x.name),sub:`${x.who?esc(x.who)+' · ':''}${debtFreqLabel(Number(x.freq)||0)} · ${paid}/${rows.length} ${t('paid','مدفوعة')}${acctTag(x.accountId)}`,amount:debtReserveAt(x,0),skipped:isSkipped('debt',x.id),done:!rows.some(r=>!r.paid),unit:t('saving this month','ادخار هذا الشهر')})}).join('');
   const savingRows=[['emergency','🛟',t('Emergency savings','مدخرات الطوارئ'),emergencyRaw(),state.emergencyAccountId],['extra','🎯',t('Extra savings','ادخار إضافي'),extraRaw(),state.extraAccountId]].filter(r=>r[3]>0).map(r=>ovRow({kind:r[0],id:0,icon:r[1],name:r[2],sub:acctName(r[4])?`🏦 ${esc(acctName(r[4]))}`:'',amount:r[3],skipped:isSkipped(r[0],0),unit:t('per month','شهريًا')})).join('');
  document.querySelector('#app').innerHTML=`
- <header class="top main-top"><div class="banner-clip"><div class="banner-mark">${walletLogo}</div></div><div class="brand-center"><div class="logo" aria-label="My Money Manager">${walletLogo}</div><h1>${t('My Money Manager','مدير أموالي')}</h1><p>${t('Plan your salary. Protect your money.','نظّم راتبك واحمِ أموالك')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
+ <header class="top main-top"><div class="tree-art" aria-hidden="true"></div><div class="brand-center"><h1>${t('Bostan','بستان')}</h1>${ar?'':'<div class="brand-sub">ORCHARD</div>'}<div class="orn"><i></i><b></b><i></i></div><div class="brand-kind">${t('MONEY MANAGER','مدير الأموال')}</div><p>${t('Plan your salary. Protect your money.','نظّم راتبك واحمِ أموالك')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
  <main>
   <section class="hero"><div class="eyebrow">${ar?`تحويل شهر ${monthName()}`:`${monthName().toUpperCase()} TRANSFER`}</div><div class="hero-amount">${money(total)}</div><p>${t('Transfer this amount to your separate account every payday.','حوّل هذا المبلغ إلى حسابك المنفصل في يوم الراتب.')}</p><div class="hero-actions"><button class="primary" id="recordTransfer">${t('Record transfer','تسجيل التحويل')}</button><label class="date-pick" aria-label="${t('Transfer date','تاريخ التحويل')}"><span>📅</span><input type="date" id="transferDate" value="${esc(transferDateValue)}"></label></div>${heroSyncHtml()}</section>
   <section class="sum-card" id="openIncome" role="button" tabindex="0"><button class="eye-btn" id="toggleHide" aria-label="${state.hideAmounts?t('Show amounts','إظهار المبالغ'):t('Hide amounts','إخفاء المبالغ')}">${state.hideAmounts?eyeOffSvg:eyeSvg}</button><span class="sc-k">${t('Available to spend','المتاح للصرف')}</span><strong class="sc-big ${spendable()<0?'negative':'positive'}">${moneyH(spendable())}</strong><small class="sc-s">${t('After all allocations','بعد جميع المخصصات')}</small><div class="sc-row"><span>${t('Monthly salary','الراتب الشهري')} <i class="metric-pen">${pencilSvg}</i></span><b>${moneyH(state.salary)}</b></div><small class="sc-s">${extraIncomeTotal()>0?`＋ ${moneyH(extraIncomeTotal())} ${t('extra this month','إضافي هذا الشهر')}`:t('Tap to edit or add extra income','اضغط للتعديل أو إضافة دخل إضافي')}</small></section>
@@ -580,7 +580,7 @@ document.addEventListener('click',e=>{
  b.textContent='…';b.disabled=true;
  Promise.resolve(refreshFx(true)).then(()=>{if(modalState&&m){if(modalState.type==='addform')showModal();else{const c=m.querySelector('#mExtraCur');if(c&&c.dispatchEvent)c.dispatchEvent(new Event('change'));}}document.querySelectorAll('.rate-refresh').forEach(x=>{x.textContent='↻';x.disabled=false;});});
 },true);
-function injectCss(){try{if(document.getElementById('mmm-extra-css'))return;try{const lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Tajawal:wght@800&display=swap';(document.head||document.documentElement).appendChild(lk);}catch{}const st=document.createElement('style');st.id='mmm-extra-css';st.textContent=EXTRA_CSS;(document.head||document.documentElement).appendChild(st);}catch{}}
+function injectCss(){try{if(document.getElementById('mmm-extra-css'))return;try{const lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600&family=Tajawal:wght@800&display=swap';(document.head||document.documentElement).appendChild(lk);}catch{}const st=document.createElement('style');st.id='mmm-extra-css';st.textContent=EXTRA_CSS;(document.head||document.documentElement).appendChild(st);}catch{}}
 const EXTRA_CSS=`
 .main-top{position:relative;display:block!important;text-align:center;padding:26px 16px 52px!important;overflow:visible!important}
 html,body{overflow-x:hidden;max-width:100%}
@@ -720,6 +720,42 @@ html,body{overflow-x:hidden;max-width:100%}
 .rate-refresh:active{background:#eef1f6!important}
 .history-row{flex-wrap:wrap}.h-cancel-row{flex:0 0 100%;margin-top:8px}
 .h-cancel{width:100%;background:#fff!important;color:#b4344a!important;border:1.5px solid #e9b8c0!important;border-radius:12px;padding:10px 12px!important;font-size:13px!important;font-weight:700}
+:root{background:#fbfaf4!important}
+html,body{background:#fbfaf4!important}
+body{color:#12402a}
+.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:30px 14px 56px!important;min-height:250px}
+.main-top .tree-art{position:absolute;left:0;bottom:0;width:46%;max-width:240px;aspect-ratio:300/358;background:url('./tree.webp') left bottom/contain no-repeat;pointer-events:none}
+[dir=rtl] .main-top .tree-art{left:auto;right:0;transform:scaleX(-1)}
+.main-top .brand-center{position:relative;margin-left:auto;width:56%;max-width:300px;align-items:center;gap:0;padding-top:10px}
+[dir=rtl] .main-top .brand-center{margin-left:0;margin-right:auto}
+.main-top h1{font-family:'Cinzel Decorative','Cinzel',Georgia,serif!important;font-weight:700!important;font-size:clamp(34px,10.5vw,46px)!important;letter-spacing:1px;color:#0f4a2f!important;text-shadow:1px 1px 0 #e3d08a;line-height:1;margin:0!important}
+[dir=rtl] .main-top h1{font-family:'Tajawal',Georgia,serif!important;font-weight:800!important;letter-spacing:0;font-size:clamp(40px,12vw,52px)!important}
+.brand-sub{font-family:'Cinzel',Georgia,serif;font-weight:600;font-size:clamp(20px,6vw,26px);letter-spacing:3px;color:#0f4a2f;margin-top:4px}
+.orn{display:flex;align-items:center;gap:6px;margin:8px 0 6px;width:100%;justify-content:center}
+.orn i{height:1.5px;background:#c9a94e;flex:1;max-width:44px}
+.orn b{width:15px;height:15px;border-radius:50%;background:#e6b84a;box-shadow:inset 0 0 0 2px #c9a94e}
+.brand-kind{font-family:'Cinzel',Georgia,serif;font-weight:500;font-size:clamp(13px,4vw,17px);letter-spacing:2px;color:#12402a}
+.main-top .brand-center p{font-size:12px;color:#12402a!important;margin:6px 0 0;line-height:1.35}
+.main-top .top-tools{background:#fff!important;border:1px solid #e6dcae;box-shadow:0 4px 14px #0f4a2f1a!important}
+.main-top .top-tools .icon-btn,.main-top .top-tools .lang-toggle,.main-top .top-tools select{background:#faf3dc!important;color:#12402a!important;border:1.5px solid #d9bd6a!important}
+.hero{background:#fbfaf4!important;color:#12402a!important;border:2px solid #c9a94e;box-shadow:inset 0 0 0 5px #fbfaf4,inset 0 0 0 6.5px #c9a94e,0 8px 22px #0f4a2f1f!important;padding:10px 12px 16px!important;overflow:hidden}
+.hero .eyebrow{background:#0f4a2f;color:#c9a94e!important;margin:6px -2px 12px;padding:12px 8px;border-radius:12px 12px 0 0;letter-spacing:1.6px!important}
+.hero-amount{color:#0f4a2f}
+.hero p{color:#12402a!important}
+.hero .primary,.primary{background:#0f4a2f!important;color:#fbfaf4!important}
+.hero .date-pick{background:#faf3dc!important;border:1.5px solid #d9bd6a!important;color:#12402a!important}
+.hero .date-pick input{color:#12402a!important}
+.hero-sync,.hero-sync *{color:#3a5a45!important}
+.panel,.sum-card{background:#fff!important;border:1.5px solid #e1d3a0!important;box-shadow:0 6px 18px #0f4a2f12!important}
+.sum-card .eye-btn,.expand-btn,.due-chev{background:#f4ecd0!important;border-color:#e1d3a0!important;color:#3a5a45!important}
+.fold-title,.section-head h2,.due-gname b,.commit-total,.commit-tile b{color:#0f4a2f!important}
+.commit-tile{background:#faf6e6!important;border-color:#e6dcae!important}
+.seg-tabs button{border-color:#e1d3a0!important;background:#fffdf4!important;color:#3a5a45!important}
+.seg-tabs button.on{background:#0f4a2f!important;border-color:#0f4a2f!important;color:#f3e6b0!important}
+.pill.active,.chip.active{background:#0f4a2f!important;color:#f3e6b0!important}
+.add{background:#eef3e3!important;color:#0f4a2f!important;border:1px solid #cfdcb7!important}
+.due-grp{border-top-color:#c9a94e}
+.main-top+main{padding-top:44px}
 `;
 injectCss();
 function dueThisMonth(){
@@ -896,14 +932,14 @@ function buildPlanPages(){
  const row=(l,v,o={})=>{if(y>H-M-70)newPage();txt(l,L,aL,o.size||32,o.weight||400,o.color||'#172033',W-2*M-380);txt(v,R,aR,o.size||32,o.weight||600,o.vcolor||'#172033');x.strokeStyle='#e6eaf2';x.lineWidth=2;x.beginPath();x.moveTo(M,y+20);x.lineTo(W-M,y+20);x.stroke();y+=o.h||58;};
  const head=(s,v,color)=>{if(y>H-M-190)newPage();y+=26;txt(s,L,aL,38,700,color,W-2*M-380);txt(v,R,aR,34,700,color);y+=18;x.fillStyle=color;x.fillRect(M,y,W-2*M,6);y+=56;};
  newPage();
- x.fillStyle='#3b5bdb';x.fillRect(0,0,W,230);y=100;txt('My Money Manager',L,aL,64,700,'#ffffff');y=170;txt(monthName(),L,aL,36,400,'#dbe4ff');y=300;
+ x.fillStyle='#0f4a2f';x.fillRect(0,0,W,230);y=100;txt('Bostan Orchard',L,aL,64,700,'#f3e6b0');y=170;txt(monthName(),L,aL,36,400,'#e6c96a');y=300;
  row(t('Total to transfer','إجمالي المبلغ للتحويل'),money(totalTransfer()),{size:44,weight:700,vcolor:'#16845f',h:84});
  row(t('Monthly salary','الراتب الشهري'),money(state.salary));row(t('Available to spend','المتاح للصرف'),money(spendable()));
- y+=10;head(t('Breakdown','التفاصيل'),'','#3b5bdb');
+ y+=10;head(t('Breakdown','التفاصيل'),'','#0f4a2f');
  [[t('Bills reserve','مخصص الفواتير'),billMonthly()],[t('Installments','الأقساط'),installmentMonthly()],[t('Subscriptions','الاشتراكات'),subscriptionMonthly()],[t('Debts','الديون'),debtMonthly()],[t('Emergency fund','صندوق الطوارئ'),emergencyMonthly()],[t('Extra savings','ادخار إضافي'),extraMonthly()]].forEach(r=>{if(r[1]>0||true)row(r[0],money(r[1]));});
  const at=accountTotals(),accRows=at.rows.concat(at.none.total>0?[at.none]:[]).filter(e=>e.total>0);
  if(accRows.length){head(t('Transfer to each account','التحويل لكل حساب'),'','#16845f');accRows.forEach(e=>row(`${e.account?e.account.name:t('Not assigned','غير محدد')}`,money(e.total),{weight:600}));}
- const grp=[[t('Bills','الفواتير'),state.bills.map(b=>[b.name,billReserve(b)]),'#3b5bdb'],[t('Installments','الأقساط'),state.installments.map(b=>[b.name,installmentReserve(b)]),'#d9a441'],[t('Subscriptions','الاشتراكات'),(state.subscriptions||[]).map(b=>[b.name,subscriptionReserve(b)]),'#cf5f7f'],[t('Debts','الديون'),(state.debts||[]).map(b=>[b.name,debtReserve(b)]),'#8b5cf6']];
+ const grp=[[t('Bills','الفواتير'),state.bills.map(b=>[b.name,billReserve(b)]),'#0f4a2f'],[t('Installments','الأقساط'),state.installments.map(b=>[b.name,installmentReserve(b)]),'#d9a441'],[t('Subscriptions','الاشتراكات'),(state.subscriptions||[]).map(b=>[b.name,subscriptionReserve(b)]),'#cf5f7f'],[t('Debts','الديون'),(state.debts||[]).map(b=>[b.name,debtReserve(b)]),'#8b5cf6']];
  grp.forEach(g=>{const it=g[1].filter(z=>z[1]>0);if(!it.length)return;head(g[0],money(it.reduce((a,z)=>a+z[1],0)),g[2]);it.forEach(z=>row(z[0],money(z[1]),{size:30,h:54}));});
  y=H-50;txt(`${t('Created on','تاريخ الإنشاء')} ${todayISO()}`,L,aL,24,400,'#8a93a8');
  return pages.map(p=>({w:p.width,h:p.height,bytes:Uint8Array.from(atob(p.toDataURL('image/jpeg',0.92).split(',')[1]),ch=>ch.charCodeAt(0))}));
@@ -926,7 +962,7 @@ function makePdf(imgs){
 const bytesToBase64=u=>{let s='';for(let k=0;k<u.length;k+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(k,k+0x8000));return btoa(s);};
 async function sharePdf(){
  try{
-  const pdf=makePdf(buildPlanPages()),name=`my-money-plan-${todayISO()}.pdf`;
+  const pdf=makePdf(buildPlanPages()),name=`bostan-plan-${todayISO()}.pdf`;
   if(Capacitor.isNativePlatform()){
    const saved=await Filesystem.writeFile({path:name,data:bytesToBase64(pdf),directory:Directory.Cache});
    await Share.share({title:name,dialogTitle:t('Share the monthly plan','مشاركة خطة الشهر'),files:[saved.uri]});
@@ -1022,7 +1058,7 @@ async function syncGoogleDrive(showResult=false){
   else{
    state.googleDriveFileId=file.id;
    const remote=await readDriveSyncFile(file.id);
-   if(!remote||remote.schemaVersion!==1||!remote.data)throw new Error(t('The cloud sync file is not a valid My Money Manager backup.','ملف المزامنة السحابي ليس نسخة صالحة من مدير أموالي.'));
+   if(!remote||remote.schemaVersion!==1||!remote.data)throw new Error(t('The cloud sync file is not a valid Bostan Orchard backup.','ملف المزامنة السحابي ليس نسخة صالحة من مدير أموالي.'));
    const localTime=Number(local.updatedAt)||0,remoteTime=Number(remote.updatedAt)||0;
    const lastSyncAt=Number(state.googleDriveLastSyncAt)||0;
    const changedOnBothDevices=lastSyncAt>0&&localTime>lastSyncAt&&remoteTime>lastSyncAt;
@@ -1052,7 +1088,7 @@ async function exportExcelRaw(){
   const cur=state.currency,r2=n=>Math.round((Number(n)||0)*100)/100,wb=XLSX.utils.book_new();
   const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name);};
   sheet(t('Summary','الملخص'),[
-   [t('My Money Manager','مدير أموالي'),''],
+   [t('Bostan Orchard','بستان'),''],
    [t('Export date','تاريخ التصدير'),todayISO()],
    [`${t('Monthly salary','الراتب الشهري')} (${cur})`,r2(state.salary)],
    [`${t('Extra income this month','دخل إضافي هذا الشهر')} (${cur})`,r2(extraIncomeTotal())],
@@ -1097,7 +1133,7 @@ async function exportExcelRaw(){
    [t('Paid on','تاريخ السداد'),t('Type','النوع'),t('Name','الاسم'),t('Due date','تاريخ الاستحقاق'),`${t('Amount','المبلغ')} (${cur})`],
    ...(state.paymentLog||[]).map(x=>[x.paidOn,kindLabel(x.kind),x.name,x.dueDate,r2(x.amount)])
   ],[14,14,24,16,16]);
-  const fileName=`my-money-manager-${todayISO()}.xlsx`;
+  const fileName=`bostan-orchard-${todayISO()}.xlsx`;
   if(Capacitor.isNativePlatform()){
    const data=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
    const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Cache});
@@ -1110,7 +1146,7 @@ async function saveAndShareFile(fileName,data,title){
  await Share.share({title:fileName,dialogTitle:title,files:[saved.uri]});
 }
 async function exportBackup(){
- const json=JSON.stringify(state,null,2),name=`my-money-manager-backup-${todayISO()}.json`;
+ const json=JSON.stringify(state,null,2),name=`bostan-orchard-backup-${todayISO()}.json`;
  try{
   if(Capacitor.isNativePlatform()){await saveAndShareFile(name,json,t('Save the backup file','احفظ ملف النسخة الاحتياطية'));}
   else{const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
@@ -1132,7 +1168,8 @@ async function syncMonthlyReminder(requestPermission=false){
   try{await LocalNotifications.createChannel({id:'monthly-money-reminder',name:t('Monthly money reminder','تذكير التحويل الشهري'),description:t('Reminder to transfer your monthly savings amount','تذكير بتحويل مبلغ الادخار الشهري'),importance:4});}catch{}
   const [hour,minute]=String(state.monthlyReminderTime||'09:00').split(':').map(Number);
   const title=t('Monthly transfer reminder','تذكير التحويل الشهري');
-  const body=state.language==='ar'?`حوّل ${money(totalTransfer())} إلى حسابك المنفصل لهذا الشهر.`:`Transfer ${money(totalTransfer())} to your separate account for this month.`;
+  const body=state.language==='ar'?`حوّل ${money(totalTransfer())} إلى حسابك المنفصل لهذا الشهر.`:`Transfer ${money(totalTransfer())} to your separate account for this month.
+`;
   await LocalNotifications.cancel({notifications:[{id}]});
   await LocalNotifications.schedule({notifications:[{id,title,body,channelId:'monthly-money-reminder',schedule:{on:{day:1,hour:Number.isFinite(hour)?hour:9,minute:Number.isFinite(minute)?minute:0},repeats:true},extra:{kind:'monthly-transfer-reminder'}}]});
  }catch(error){console.warn('Monthly reminder could not be scheduled',error);}
