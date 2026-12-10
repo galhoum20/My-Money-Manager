@@ -44,7 +44,7 @@ let moneyReveal=false;
 const withReveal=fn=>{const o=moneyReveal;moneyReveal=true;try{return fn();}finally{moneyReveal=o;}};
 const hiddenNow=()=>false;
 const moneyH=n=>state.hideAmounts?'••••••':money(n);
-const money=n=>hiddenNow()?'••••••':`${Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${state.currency}`;
+const money=n=>hiddenNow()?'••••••':`${Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:0,maximumFractionDigits:0})} ${state.currency}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const t=(en,ar)=>state.language==='ar'?ar:en;
 const billFreq=b=>Math.max(1,Math.floor(Number(b.frequencyMonths)||12));
@@ -88,7 +88,7 @@ const fxConvert=(amt,from,to)=>from===to?amt:amt/fxRate(from)*fxRate(to);
 const billCur=b=>b.currency||state.currency,instCur=x=>x.currency||state.currency;
 const billAnnualApp=b=>fxConvert(num(b.annual),billCur(b),state.currency);
 const instAmtApp=x=>fxConvert(num(x.amount),instCur(x),state.currency);
-const nativeNote=(amt,cur)=>hiddenNow()?'':cur&&cur!==state.currency?` <small class="native-amt">(${Number(num(amt)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${cur})</small>`:'';
+const nativeNote=(amt,cur)=>hiddenNow()?'':cur&&cur!==state.currency?` <small class="native-amt">(${Number(num(amt)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:0})} ${cur})</small>`:'';
 const curSelect=(cls,val)=>`<select class="${cls}">${subCurrencies.map(c=>`<option ${(val||state.currency)===c?'selected':''}>${c}</option>`).join('')}</select>`;
 const subMonthlyIn=(x,cur)=>fxConvert(num(x.amount),x.currency||'SAR',cur)/(x.period==='yearly'?12:1);
 const subscriptionRaw=x=>subMonthlyIn(x,state.currency);
@@ -283,7 +283,7 @@ function installmentEditCard(x){
   <button class="save-bill" data-save-installment="${x.id}">💾 ${t('Save installment','حفظ القسط')}</button>
  </div>`;
 }
-const subNative=x=>`${hiddenNow()?'•••':Number(num(x.amount)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${x.currency||'SAR'} · ${x.period==='yearly'?t('yearly','سنوي')+(x.renewMonth?' ('+monthShort(x.renewMonth)+')':''):t('monthly','شهري')}`;
+const subNative=x=>`${hiddenNow()?'•••':Number(num(x.amount)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:0})} ${x.currency||'SAR'} · ${x.period==='yearly'?t('yearly','سنوي')+(x.renewMonth?' ('+monthShort(x.renewMonth)+')':''):t('monthly','شهري')}`;
 function fxInfo(){const f=state.fx||{};return f.updatedAt?`${t('Rates updated','تم تحديث الأسعار')}: ${new Date(f.updatedAt).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{dateStyle:'medium',timeStyle:'short'})}`:t('Using approximate rates until updated','أسعار تقريبية حتى يتم التحديث');}
 function subViewCard(x){
  const need=x.currency!==state.currency;
@@ -313,7 +313,7 @@ function debtEditCard(d){
  ${f?`<div class="two"><label>${t('Pay over (months)','السداد خلال (أشهر)')}<input class="over" type="number" inputmode="numeric" min="1" step="1" value="${Math.floor(num(d.over))||n*f}"></label><label>${t('Every (months)','كل (أشهر)')}<input class="every" type="number" inputmode="numeric" min="1" step="1" value="${f}"></label></div><div class="hint">${n} ${t('payments','دفعات')} · ${debtFreqLabel(f)}</div>`:''}
  <label>${f?t('First payment date','تاريخ أول دفعة'):t('Payment date (month)','تاريخ السداد (الشهر)')}<input class="due-date" type="date" value="${esc(d.firstDueDate)}"></label>
  ${f?`<label>${t('Payment amounts','مبالغ الدفعات')}<select class="adjust"><option value="0" ${d.adjust?'':'selected'}>${t('Equal payments','دفعات متساوية')}</option><option value="1" ${d.adjust?'selected':''}>${t('Adjustable (set each payment)','قابلة للتعديل (حدد كل دفعة)')}</option></select></label>`:''}
- ${f&&d.adjust?`<div class="adj-list">${am.map((v,k)=>`<label class="adj-row"><span>${k+1}. ${esc(addMonths(d.firstDueDate||todayISO(),k*f))}</span><input class="adj-amt" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.01" value="${Math.round(v*100)/100}"></label>`).join('')}</div><div class="hint ${Math.abs(setSum-num(d.amount))>0.01?'warn-text':''}">${t('Payments total','مجموع الدفعات')}: <b>${setSum.toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${esc(d.currency)}</b> / ${t('Debt','الدين')}: ${num(d.amount)} ${esc(d.currency)}</div>`:''}
+ ${f&&d.adjust?`<div class="adj-list">${am.map((v,k)=>`<label class="adj-row"><span>${k+1}. ${esc(addMonths(d.firstDueDate||todayISO(),k*f))}</span><input class="adj-amt" data-k="${k}" type="number" inputmode="decimal" min="0" step="0.01" value="${Math.round(v*100)/100}"></label>`).join('')}</div><div class="hint ${Math.abs(setSum-num(d.amount))>0.01?'warn-text':''}">${t('Payments total','مجموع الدفعات')}: <b>${setSum.toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:0})} ${esc(d.currency)}</b> / ${t('Debt','الدين')}: ${num(d.amount)} ${esc(d.currency)}</div>`:''}
  <div class="hint rate-row"><span>${d.adjust&&f?'':`${t('Each payment','كل دفعة')}: <b>${money(debtAmtApp(d)/n)}</b> · `}${t('Save this month','ادخر هذا الشهر')}: <b>${money(debtReserveAt(d,0))}</b></span>${rateBtn()}</div>
  ${accountPicker(d.accountId,'data-debt-acct')}
  <button class="save-bill" data-save-debt="${d.id}">💾 ${t('Save debt','حفظ الدين')}</button></div>`;
@@ -393,7 +393,7 @@ function syncInfoText(){const at=Number(state.googleDriveLastSyncAt)||0;const wh
 function heroSyncHtml(){return `<div class="hero-sync">${state.googleDriveConnected?`<button class="sync-link" id="heroSync">↻ ${t('Sync now','مزامنة الآن')}</button><span id="heroSyncInfo"> · ${esc(syncInfoText())}</span>`:`<button class="sync-link" id="heroSetupSync">☁ ${t('Set up Google Drive sync','إعداد مزامنة Google Drive')}</button>`}</div>`;}
 function updateHeroSync(msg){const el=document.querySelector('#heroSyncInfo');if(el)el.textContent=' · '+(msg||syncInfoText());}
 const SECTIONS=[['bills','🧾','Bills','الفواتير',()=>billsPanel(),()=>billMonthly()],['installments','💳','Installments','الأقساط',()=>installmentsPanel(),()=>installmentMonthly()],['subs','📱','Subscriptions','الاشتراكات',()=>subscriptionsPanel(),()=>subscriptionMonthly()],['debts','🤝','Debts','الديون',()=>debtsPanel(),()=>debtMonthly()],['emergency','🛟','Emergency','الطوارئ',()=>emergencyPanel(),()=>emergencyMonthly()],['extra','🎯','Extra goals','أهداف إضافية',()=>extraPanel(),()=>extraMonthly()]];
-const numFmt=n=>Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const numFmt=n=>Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
 function commitCard(){
  const tot=SECTIONS.reduce((a,x)=>a+x[5](),0);
  return `<section class="panel commit-card"><div class="section-head"><div><h2>${t('Commitments','الالتزامات')}</h2><p>${t('Tap an icon to open it','اضغط على أيقونة لفتحها')}</p></div><b class="commit-total">${money(tot)}</b></div><div class="commit-grid">${SECTIONS.map(x=>`<button class="commit-tile" data-opensec="${x[0]}"><i>${x[1]}</i><span>${t(x[2],x[3])}</span><b>${numFmt(x[5]())}</b></button>`).join('')}</div></section>`;
@@ -429,7 +429,7 @@ function incomeModalBody(){
  <input id="mExtraNote" class="m-note" type="text" placeholder="${t('Note (optional)','ملاحظة (اختياري)')}">
  <div class="hint rate-row" id="mRate"><span class="rate-text">${esc(fxInfo())}</span>${rateBtn()}</div>
  <button class="primary wide" id="mAddExtra">＋ ${t('Add extra income','إضافة دخل إضافي')}</button>
- ${items.length?`<div class="history m-extra-list">${items.map(e=>`<div class="history-row"><span>${esc(e.note||t('Extra income','دخل إضافي'))}<small>${Number(num(e.amount)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:2})} ${esc(e.currency||'SAR')}</small></span><span class="h-side"><b>${money(fxConvert(num(e.amount),e.currency||'SAR',state.currency))}</b><button class="remove" data-rm-extra="${e.id}" aria-label="${t('Remove','حذف')}">×</button></span></div>`).join('')}</div>`:''}
+ ${items.length?`<div class="history m-extra-list">${items.map(e=>`<div class="history-row"><span>${esc(e.note||t('Extra income','دخل إضافي'))}<small>${Number(num(e.amount)).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{maximumFractionDigits:0})} ${esc(e.currency||'SAR')}</small></span><span class="h-side"><b>${money(fxConvert(num(e.amount),e.currency||'SAR',state.currency))}</b><button class="remove" data-rm-extra="${e.id}" aria-label="${t('Remove','حذف')}">×</button></span></div>`).join('')}</div>`:''}
  <div class="total-line"><span>${t('Total income this month','إجمالي الدخل هذا الشهر')}</span><strong>${money(incomeTotal())}</strong></div>
  <button class="add wide" id="mDone">${t('Done','تم')}</button>`;
 }
@@ -488,7 +488,7 @@ function addFormBody(){
   ${(state.cards||[]).length?`<div class="acct-pick"><small>${t('Paid with card','مدفوع ببطاقة')}</small><div class="chips">${state.cards.map(c=>`<button type="button" class="chip ${c.id===d.cardId?'on':''}" data-dcard="${c.id}">💳 ${esc(c.name)}</button>`).join('')}</div></div>`:`<div class="hint">${t('Add your cards in the Subscriptions card to choose one here.','أضف بطاقاتك في بطاقة الاشتراكات لاختيار واحدة هنا.')}</div>`}${accts}`;
  return `<div class="modal-head"><h3>${title}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div>
  <label>${t('Name','الاسم')}<input id="dName" type="text" value="${esc(d.name)}" placeholder="${k==='bill'?t('e.g. Rent','مثل: الإيجار'):k==='installment'?t('e.g. Phone installment','مثل: قسط الجوال'):t('e.g. Netflix','مثل: نتفليكس')}"></label>${fields}<div class="hint rate-row" id="dRate"><span class="rate-text">${esc(fxInfo())}</span>${rateBtn()}</div>
- <button class="primary wide" id="dSave">💾 ${t('Save','حفظ')}</button><button class="add wide" id="mDone">${t('Cancel','إلغاء')}</button>`;
+ <div class="calc-box" id="dCalc"></div><button class="primary wide" id="dSave">💾 ${t('Save','حفظ')}</button><button class="add wide" id="mDone">${t('Cancel','إلغاء')}</button>`;
 }
 function readDraft(m){
  const d=modalState.draft,v=id=>{const e=m.querySelector(id);return e?e.value:undefined;};
@@ -500,8 +500,18 @@ function readDraft(m){
  else{set('category','#dCat');set('amount','#dAmt');set('period','#dPeriod');set('renewMonth','#dRenew');}
  return d;
 }
+function calcAddText(d){
+ const k=modalState.kind,cur=d.currency||'SAR',res=v=>`<b>${money(v)}</b>`;let big=0,sub='';
+ if(k==='bill'){const f=d.freq==='custom'?Math.max(1,Math.floor(num(d.custom))||1):Number(d.freq)||12,tmp={id:-1,annual:num(d.annual),currency:cur,frequencyMonths:f,firstDueDate:d.first||todayISO(),balance:num(d.balance),paid:{},payments:[]};big=fxConvert(num(d.annual),cur,state.currency)/12;const each=fxConvert(num(d.annual),cur,state.currency)/Math.max(1,12/f),now=billReserveRaw(tmp);sub=num(d.annual)>0?`${t('Each payment','كل دفعة')}: ${money(each)} · ${t('every','كل')} ${f} ${t('months','أشهر')}${Math.round(now)!==Math.round(big)?`<br>${t('Save this month','ادخار هذا الشهر')}: ${money(now)}`:''}`:'';}
+ else if(k==='installment'){const tmp={id:-1,amount:num(d.amount),currency:cur,months:Math.max(1,Math.floor(num(d.months))||1),firstDueDate:d.first||todayISO(),paid:{}};big=installmentRaw(tmp);const tot=fxConvert(num(d.amount),cur,state.currency)*tmp.months;sub=num(d.amount)>0?`${t('Total','الإجمالي')}: ${money(tot)} · ${tmp.months} ${t('months','أشهر')}`:'';}
+ else if(k==='debt'){const once=d.type==='once',f=once?0:Math.max(1,Math.floor(num(d.freq))||1),ov=once?0:Math.max(1,Math.floor(num(d.over))||f),tmp={id:-1,amount:num(d.amount),currency:cur,freq:f,over:ov,count:once?1:Math.ceil(ov/f),adjust:false,amts:{},firstDueDate:d.first||todayISO(),paid:{}};try{big=debtReserveAt(tmp,0);}catch{big=0;}sub=num(d.amount)>0?`${t('Total','الإجمالي')}: ${money(fxConvert(num(d.amount),cur,state.currency))}`:'';}
+ else{const tmp={id:-1,amount:num(d.amount),currency:cur,period:d.period==='yearly'?'yearly':'monthly',renewMonth:Number(d.renewMonth)||0};big=tmp.period==='yearly'?fxConvert(num(d.amount),cur,state.currency)/12:subscriptionRaw(tmp);const nowS=subReserveAt(tmp,0);sub=num(d.amount)>0?`${d.period==='yearly'?t('Every year','كل سنة'):t('Every month','كل شهر')}: ${money(fxConvert(num(d.amount),cur,state.currency))}${tmp.period==='yearly'&&Math.round(nowS)!==Math.round(big)?`<br>${t('Save this month','ادخار هذا الشهر')}: ${money(nowS)}`:''}`:'';}
+ return `<small>${t('Save every month','ادخر كل شهر')}</small><strong>${money(big)}</strong>${sub?`<span>${sub}</span>`:''}`;
+}
 function bindAddForm(m){
  const q=sel=>m.querySelector(sel);
+ const calc=()=>{try{const box=q('#dCalc');if(box)box.innerHTML=calcAddText(readDraft(m));}catch{}};
+ m.addEventListener('input',calc);m.addEventListener('change',calc);setTimeout(calc,0);
  const rate=()=>{const d=readDraft(m),amt=num(d.annual!==undefined&&modalState.kind==='bill'?d.annual:d.amount),cur=d.currency||'SAR';const r=q('#dRate .rate-text');if(r)r.textContent=cur===state.currency?fxInfo():`1 ${cur} = ${fxConvert(1,cur,state.currency).toFixed(4)} ${state.currency}${amt>0?` · ${amt} ${cur} = ${money(fxConvert(amt,cur,state.currency))}`:''} · ${fxInfo()}`;};
  const a=q('#dAmt'),c=q('#dCur');if(a)a.oninput=rate;if(c)c.onchange=rate;rate();
  const fr=q('#dFreq');if(fr)fr.onchange=()=>{q('#dCustomWrap').style.display=fr.value==='custom'?'':'none';};
@@ -604,6 +614,10 @@ html,body{overflow-x:hidden;max-width:100%}
 .main-top .top-tools .lang-toggle{padding:0 12px!important}
 .main-top .top-tools select{padding:0 10px!important;min-width:64px}
 .main-top+main{padding-top:44px}
+.calc-box{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;margin:14px 0 10px;padding:12px 10px;border-radius:16px;background:#f4ecd0;border:1.5px solid #d9bd6a}
+.calc-box small{font-size:12px;letter-spacing:.4px;color:#7a5f14;font-weight:700}
+.calc-box strong{font-size:28px;color:#8a6410;font-weight:800;line-height:1.1}
+.calc-box span{font-size:12px;color:#5b6a5f}
 .top.plan-top{background:#0f4a2f!important;color:#f3e6b0!important;border-bottom:3px solid #c9a94e;box-shadow:0 6px 16px #0f4a2f33!important}
 .plan-top h1,.plan-top p{color:#f3e6b0!important}
 .plan-top .lang-toggle{background:#fbfaf4!important;color:#0f4a2f!important;border:1.5px solid #c9a94e!important}
@@ -729,9 +743,9 @@ html,body{overflow-x:hidden;max-width:100%}
 :root{background:#fbfaf4!important}
 html,body{background:#fbfaf4!important}
 body{color:#12402a}
-.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:22px 12px 0!important;display:grid!important;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:6px;align-items:end;text-align:center}
+.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:0 12px 0!important;display:grid!important;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:6px;align-items:end;text-align:center}
 .main-top .tree-art{grid-column:1;width:100%;aspect-ratio:500/716;background-repeat:no-repeat;background-position:left bottom;background-size:100% 100%;margin-left:-12px;width:calc(100% + 12px);pointer-events:none}
-.main-top .brand-center{grid-column:2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:26px}
+.main-top .brand-center{grid-column:2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 30px}
 .main-top .brand-img{width:100%;max-width:250px;aspect-ratio:520/356;background-repeat:no-repeat;background-position:center;background-size:100% 100%}
 [dir=rtl] .main-top .tree-art{transform:scaleX(-1);margin-left:0;margin-right:-12px}
 .main-top .top-tools{grid-column:1/-1}
@@ -1086,7 +1100,7 @@ async function exportExcelRaw(){
  try{
   const XLSX=await import('xlsx');
   const cur=state.currency,r2=n=>Math.round((Number(n)||0)*100)/100,wb=XLSX.utils.book_new();
-  const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name);};
+  const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));Object.keys(ws).forEach(a=>{if(a[0]!=='!'&&ws[a]&&ws[a].t==='n'){ws[a].v=Math.round(ws[a].v);ws[a].z='#,##0';}});XLSX.utils.book_append_sheet(wb,ws,name);};
   sheet(t('Summary','الملخص'),[
    [t('Bostan Orchard','بستان'),''],
    [t('Export date','تاريخ التصدير'),todayISO()],

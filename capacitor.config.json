@@ -1,6 +1,6 @@
 {
   "appId": "com.mymoneymanager.personal",
-  "appName": "Bostan Orchard",
+  "appName": "Bostan-Money Manager",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "plugins": {
