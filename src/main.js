@@ -157,8 +157,13 @@ const walletLogo=`<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><
 function reminderPanel(){return foldPanel('reminder','🔔',t('Monthly transfer reminder','تذكير التحويل الشهري'),state.monthlyReminderEnabled?`${t('On','مفعل')} · ${esc(state.monthlyReminderTime||'09:00')}`:t('Off','متوقف'),`<label class="reminder-setting"><span>${t('Enable monthly notification','تفعيل إشعار شهري')}</span><input id="monthlyReminderEnabled" type="checkbox" ${state.monthlyReminderEnabled?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="monthlyReminderTime" type="time" value="${esc(state.monthlyReminderTime||'09:00')}"></label><div class="hint">${t('Scheduled for the 1st day of every month. The amount is refreshed whenever you update the app. Android notification permission is required.','مجدول لليوم الأول من كل شهر. يتم تحديث المبلغ عند تعديل بيانات التطبيق. يلزم السماح بإشعارات Android.')}</div>`);}
 function drivePanel(){return foldPanel('drive','☁',t('Google Drive sync','مزامنة Google Drive'),state.googleDriveConnected?t('Connected','متصل'):t('Not connected','غير متصل'),`<div class="drive-status"><span class="drive-dot ${state.googleDriveConnected?'connected':''}"></span><span>${state.googleDriveConnected?`${t('Connected as','متصل باسم')} ${esc(state.googleDriveEmail||'Google account')}`:t('Not connected','غير متصل')}</span></div><details class="adv-settings"><summary>${t('Advanced','متقدم')}</summary><label>${t('Google Web OAuth Client ID','معرّف عميل OAuth للويب من Google')}<input id="googleDriveClientId" type="text" autocomplete="off" placeholder="123456789-abc.apps.googleusercontent.com" value="${esc(state.googleDriveClientId||'')}"></label><div class="hint">${t('Already filled in. Change it only if you use your own Google Cloud project. Never enter a client secret here.','معبأ مسبقًا. غيّره فقط إذا كنت تستخدم مشروع Google Cloud الخاص بك. لا تدخل سرّ العميل هنا.')}</div></details><div class="hint">${t('Tap Connect, choose your Google account, and allow access. Your data is saved in a private app folder in your own Google Drive.','اضغط ربط واختر حساب Google الخاص بك ثم اسمح بالوصول. تُحفظ بياناتك في مجلد خاص بالتطبيق داخل Google Drive الخاص بك.')}</div><div class="hero-actions drive-actions"><button class="primary" id="connectGoogleDrive">${state.googleDriveConnected?t('Reconnect Google','إعادة الاتصال بـ Google'):t('Connect Google Drive','ربط Google Drive')}</button><button class="add" id="syncGoogleDrive" ${state.googleDriveConnected?'':'disabled'}>${t('Sync now','مزامنة الآن')}</button>${state.googleDriveConnected?`<button class="danger-outline" id="disconnectGoogleDrive">${t('Disconnect','قطع الاتصال')}</button>`:''}</div><p class="hint" id="driveSyncInfo">${state.googleDriveLastSync?`${t('Last successful sync','آخر مزامنة ناجحة')}: ${esc(state.googleDriveLastSync)}`:t('After connecting, the app syncs when opened, resumed, and after you make changes.','بعد الربط، تتم المزامنة عند فتح التطبيق والعودة إليه وبعد إجراء التغييرات.')}</p>`,'drive-panel');}
 function backupPanel(){return foldPanel('backup','💾',t('Backup & restore','النسخ الاحتياطي والاستعادة'),t('Export · Import','تصدير · استيراد'),`<div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="exportExcel">📊 ${t('Export Excel','تصدير Excel')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>`);}
+function billsPanel(){return foldPanel('bills','🧾',`${t('Bills & payment schedule','الفواتير ومواعيد السداد')}`,money(billMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addBill">＋ ${t('Add bill','إضافة فاتورة')}</button></div>${listToggle('bills',state.bills.length)}<div id="billList" ${listOpen('bills')?'':'hidden'}>${state.bills.map(b=>billCard(b)).join('')||`<p class="empty">${t('No bills added yet.','لم تتم إضافة فواتير بعد.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(billMonthly())}</strong></div><div class="hint formula-note">${t('Enter the yearly total and how often you pay. Each payment = yearly total ÷ payments per year. Monthly saving = yearly total ÷ 12.','أدخل الإجمالي السنوي وعدد مرات السداد. قيمة الدفعة = الإجمالي السنوي ÷ عدد الدفعات في السنة. الادخار الشهري = الإجمالي السنوي ÷ 12.')}</div>`);}
+function installmentsPanel(){return foldPanel('installments','💳',`${t('Monthly installments','الأقساط الشهرية')}`,money(installmentMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addInstallment">＋ ${t('Add installment','إضافة قسط')}</button></div>${listToggle('installments',state.installments.length)}<div id="installmentList" ${listOpen('installments')?'':'hidden'}>${state.installments.map(b=>installmentCard(b)).join('')||`<p class="empty">${t('No installments added yet.','لا توجد أقساط مضافة.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(installmentMonthly())}</strong></div><div class="hint formula-note">${t('Enter the monthly payment, the number of months and the first payment date. Switch each payment to paid when you pay it.','أدخل القسط الشهري وعدد الأشهر وتاريخ أول دفعة. فعّل مفتاح كل دفعة عند سدادها.')}</div>`);}
+function emergencyPanel(){return foldPanel('emergency','🛟',`${t('Emergency savings','مدخرات الطوارئ')}`,money(emergencyMonthly()),`<p class="hint">${t('Build a safety fund for unexpected expenses.','كوّن صندوقًا للمصروفات غير المتوقعة.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="emergencyMonthly" type="number" min="0" value="${state.emergencyMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="emergencyYearly" type="number" min="0" value="${state.emergencyYearly}"></label></div><div class="hint">${t('Emergency fund monthly allocation','مخصص الطوارئ الشهري')}: <b>${money(emergencyMonthly())}</b></div>${accountPicker(state.emergencyAccountId,'data-acct-emergency')}`);}
+function extraPanel(){return foldPanel('extra','🎯',`${t('Extra savings goals','أهداف الادخار الإضافية')}`,money(extraMonthly()),`<p class="hint">${t('For travel, a car, a home or any personal goal.','للسفر أو السيارة أو المنزل أو أي هدف شخصي.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="extraMonthly" type="number" min="0" value="${state.extraMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="extraYearly" type="number" min="0" value="${state.extraYearly}"></label></div><div class="hint">${t('Extra savings monthly allocation','مخصص الادخار الإضافي الشهري')}: <b>${money(extraMonthly())}</b></div>${accountPicker(state.extraAccountId,'data-acct-extra')}`);}
 function render(){
  if(settingsOpen){renderSettings();return;}
+ if(sectionOpen){renderSection();return;}
  if(planOpen){renderPlan();return;}
  const total=totalTransfer(), ar=state.language==='ar'; document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
  const billRows=state.bills.map(b=>ovRow({kind:'bill',id:b.id,icon:categories[b.category]||'📄',name:esc(b.name),sub:`${money(billInstallment(b))} · ${frequencyLabel(billFreq(b))}${acctTag(b.accountId)}`,amount:billReserveRaw(b),skipped:isSkipped('bill',b.id),unit:t('this month','هذا الشهر')})).join('');
@@ -182,12 +187,7 @@ function render(){
    <div class="hero-actions share-actions"><button class="whatsapp" id="shareWhatsApp">☏ ${t('Share monthly plan on WhatsApp','إرسال ملخص الشهر عبر واتساب')}</button></div>
   </section>
   
-  ${foldPanel('bills','🧾',`${t('Bills & payment schedule','الفواتير ومواعيد السداد')}`,money(billMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addBill">＋ ${t('Add bill','إضافة فاتورة')}</button></div>${listToggle('bills',state.bills.length)}<div id="billList" ${listOpen('bills')?'':'hidden'}>${state.bills.map(b=>billCard(b)).join('')||`<p class="empty">${t('No bills added yet.','لم تتم إضافة فواتير بعد.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(billMonthly())}</strong></div><div class="hint formula-note">${t('Enter the yearly total and how often you pay. Each payment = yearly total ÷ payments per year. Monthly saving = yearly total ÷ 12.','أدخل الإجمالي السنوي وعدد مرات السداد. قيمة الدفعة = الإجمالي السنوي ÷ عدد الدفعات في السنة. الادخار الشهري = الإجمالي السنوي ÷ 12.')}</div>`)}
-  ${foldPanel('installments','💳',`${t('Monthly installments','الأقساط الشهرية')}`,money(installmentMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addInstallment">＋ ${t('Add installment','إضافة قسط')}</button></div>${listToggle('installments',state.installments.length)}<div id="installmentList" ${listOpen('installments')?'':'hidden'}>${state.installments.map(b=>installmentCard(b)).join('')||`<p class="empty">${t('No installments added yet.','لا توجد أقساط مضافة.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(installmentMonthly())}</strong></div><div class="hint formula-note">${t('Enter the monthly payment, the number of months and the first payment date. Switch each payment to paid when you pay it.','أدخل القسط الشهري وعدد الأشهر وتاريخ أول دفعة. فعّل مفتاح كل دفعة عند سدادها.')}</div>`)}
-  ${subscriptionsPanel()}
-  ${debtsPanel()}
-  ${foldPanel('emergency','🛟',`${t('Emergency savings','مدخرات الطوارئ')}`,money(emergencyMonthly()),`<p class="hint">${t('Build a safety fund for unexpected expenses.','كوّن صندوقًا للمصروفات غير المتوقعة.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="emergencyMonthly" type="number" min="0" value="${state.emergencyMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="emergencyYearly" type="number" min="0" value="${state.emergencyYearly}"></label></div><div class="hint">${t('Emergency fund monthly allocation','مخصص الطوارئ الشهري')}: <b>${money(emergencyMonthly())}</b></div>${accountPicker(state.emergencyAccountId,'data-acct-emergency')}`)}
-  ${foldPanel('extra','🎯',`${t('Extra savings goals','أهداف الادخار الإضافية')}`,money(extraMonthly()),`<p class="hint">${t('For travel, a car, a home or any personal goal.','للسفر أو السيارة أو المنزل أو أي هدف شخصي.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="extraMonthly" type="number" min="0" value="${state.extraMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="extraYearly" type="number" min="0" value="${state.extraYearly}"></label></div><div class="hint">${t('Extra savings monthly allocation','مخصص الادخار الإضافي الشهري')}: <b>${money(extraMonthly())}</b></div>${accountPicker(state.extraAccountId,'data-acct-extra')}`)}
+  ${commitCard()}
     ${historyPanel()}
   ${paymentsHistoryPanel()}
   <section class="footer-actions"><button class="primary wide" id="recordTransfer2">${t('Record transfer','تسجيل التحويل')}</button><button class="danger-outline" id="reset">${t('Reset all app data','إعادة ضبط بيانات التطبيق')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
@@ -217,10 +217,9 @@ function ovRow(o){
  return `<div class="overview-row ${o.skipped?'is-skipped':''}"><span class="bill-ident"><i>${o.icon}</i><span class="ov-name">${o.name}<small>${o.sub}</small></span></span><span class="ov-save">${o.skipped?`<b><s>${money(o.amount)}</s></b><small>${t('skipped','متخطى')}</small>`:`<b>${o.done?t('Completed','مكتمل'):money(o.amount)}</b>${o.done?'':`<small>${o.unit}</small>`}`}</span>${rowMenuHtml(key,o.kind,o.id,o.skipped,!o.done)}</div>`;
 }
 function editRow(kind,id){
- if(kind==='debt'){uiSet('fold:debts',true);uiSet('list:debts',true);editingBills.add(id);render();focusNew(id);return;}
- if(kind==='subscription'){uiSet('fold:subs',true);uiSet('list:subs',true);editingBills.add(id);render();focusNew(id);return;}
- if(kind==='bill'||kind==='installment'){uiSet('fold:'+(kind==='bill'?'bills':'installments'),true);uiSet('list:'+(kind==='bill'?'bills':'installments'),true);editingBills.add(id);render();focusNew(id);}
- else{uiSet('fold:'+kind,true);render();setTimeout(()=>{const el=document.querySelector(`[data-fold="${kind}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+ const map={bill:'bills',installment:'installments',subscription:'subs',debt:'debts'};
+ if(map[kind]){const k=map[kind];uiSet('fold:'+k,true);uiSet('list:'+k,true);editingBills.add(id);openSection(k);focusNew(id);return;}
+ openSection(kind);
 }
 function focusNew(id){setTimeout(()=>{const el=document.querySelector(`.entry[data-id="${id}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},60);}
 function billCard(b){
@@ -340,7 +339,7 @@ async function refreshFx(manual){
   const a=document.activeElement;if(manual||!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))){const y=window.scrollY;render();window.scrollTo(0,y);}}
  else if(manual){alert(t('Could not update the rates. Check your internet connection and try again.','تعذّر تحديث الأسعار. تحقق من الاتصال بالإنترنت وأعد المحاولة.'));const b=document.querySelector('#refreshFx');if(b){b.disabled=false;b.innerHTML='↻ '+t('Update rates','تحديث الأسعار');}}
 }
-let planOpen=false,planScroll=0,settingsOpen=false,settingsScroll=0,modalState=null;const planExpanded=new Set();
+let planOpen=false,planScroll=0,settingsOpen=false,settingsScroll=0,sectionOpen=null,sectionScroll=0,pendingPop=false,afterPop=[],modalState=null;const planExpanded=new Set();
 function billProjection(b){
  const out=[];if(!(num(b.annual)>0))return Array(12).fill(0);
  const f=billFreq(b),amt=billInstallment(b),first=b.firstDueDate||todayISO();let pays=[];
@@ -384,6 +383,24 @@ const gearSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 function syncInfoText(){const at=Number(state.googleDriveLastSyncAt)||0;const when=at?new Date(at).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{dateStyle:'medium',timeStyle:'short'}):(state.googleDriveLastSync||'');return when?`${t('Last sync','آخر مزامنة')}: ${when}`:t('Not synced yet','لم تتم المزامنة بعد');}
 function heroSyncHtml(){return `<div class="hero-sync">${state.googleDriveConnected?`<button class="sync-link" id="heroSync">↻ ${t('Sync now','مزامنة الآن')}</button><span id="heroSyncInfo"> · ${esc(syncInfoText())}</span>`:`<button class="sync-link" id="heroSetupSync">☁ ${t('Set up Google Drive sync','إعداد مزامنة Google Drive')}</button>`}</div>`;}
 function updateHeroSync(msg){const el=document.querySelector('#heroSyncInfo');if(el)el.textContent=' · '+(msg||syncInfoText());}
+const SECTIONS=[['bills','🧾','Bills','الفواتير',()=>billsPanel(),()=>billMonthly()],['installments','💳','Installments','الأقساط',()=>installmentsPanel(),()=>installmentMonthly()],['subs','📱','Subscriptions','الاشتراكات',()=>subscriptionsPanel(),()=>subscriptionMonthly()],['debts','🤝','Debts','الديون',()=>debtsPanel(),()=>debtMonthly()],['emergency','🛟','Emergency','الطوارئ',()=>emergencyPanel(),()=>emergencyMonthly()],['extra','🎯','Extra goals','أهداف إضافية',()=>extraPanel(),()=>extraMonthly()]];
+const numFmt=n=>Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function commitCard(){
+ const tot=SECTIONS.reduce((a,x)=>a+x[5](),0);
+ return `<section class="panel commit-card"><div class="section-head"><div><h2>${t('Commitments','الالتزامات')}</h2><p>${t('Tap an icon to open it','اضغط على أيقونة لفتحها')}</p></div><b class="commit-total">${money(tot)}</b></div><div class="commit-grid">${SECTIONS.map(x=>`<button class="commit-tile" data-opensec="${x[0]}"><i>${x[1]}</i><span>${t(x[2],x[3])}</span><b>${numFmt(x[5]())}</b></button>`).join('')}</div></section>`;
+}
+function openSection(key){
+ const was=sectionOpen;if(!was)sectionScroll=window.scrollY;sectionOpen=key;uiSet('fold:'+key,true);
+ if(!was){const go=()=>{try{history.pushState({l:'sec'},'')}catch{}};if(pendingPop)afterPop.push(go);else go();}
+ render();window.scrollTo(0,0);
+}
+function renderSection(){
+ const ar=state.language==='ar',sec=SECTIONS.find(x=>x[0]===sectionOpen);if(!sec){sectionOpen=null;render();return;}
+ document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
+ document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="secBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>${sec[1]} ${t(sec[2],sec[3])}</h1><p class="sec-total">${money(sec[5]())}</p></div></header><main class="sect-page">${sec[4]()}</main>`;
+ qs('#secBack').onclick=()=>{try{history.back()}catch{sectionOpen=null;render();}};
+ bind();
+}
 function renderSettings(){
  const ar=state.language==='ar';document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
  document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${reminderPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}</main>`;
@@ -505,7 +522,7 @@ function cancelTransfer(id){
  state.history=state.history.filter(x=>x.id!==id);editingHistory.delete(id);
  const y=window.scrollY;save();render();window.scrollTo(0,y);
 }
-function leaveModal(){const had=!!modalState;closeModal();if(had){try{history.back()}catch{}}}
+function leaveModal(){const had=!!modalState;closeModal();if(had){try{history.back();pendingPop=true;}catch{}}}
 function itemModalBody(){
  const {kind,id}=modalState;let icon='',name='',info=[],paid='';
  const row=(l,v)=>`<div class="info-row"><span>${l}</span><b>${v}</b></div>`;
@@ -582,6 +599,17 @@ html,body{overflow-x:hidden;max-width:100%}
 .due-head{align-items:flex-start!important;gap:10px}
 .due-all{display:flex!important;flex-direction:column;align-items:center;gap:6px;margin:0!important;font-size:11px;font-weight:650;color:#59667a;cursor:pointer}
 .due-list{margin-top:6px}
+.commit-card .section-head{align-items:center}
+.commit-total{font-size:15px;color:#172033;white-space:nowrap}
+.commit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.commit-tile{display:flex!important;flex-direction:column;align-items:center;gap:4px;background:#f3f6fb!important;border:1px solid #e6eaf2!important;border-radius:16px!important;padding:14px 4px 10px!important;color:#172033!important;font:inherit;cursor:pointer}
+.commit-tile i{font-style:normal;font-size:30px;line-height:1}
+.commit-tile span{font-size:12px;color:#788498;font-weight:600;text-align:center}
+.commit-tile b{font-size:13px;color:#172033}
+.sect-page>.fold{border:none;box-shadow:none;background:transparent;padding:0}
+.sect-page>.fold>summary{display:none!important}
+.sect-page>.fold>.fold-body{display:block!important;padding:0!important}
+.sec-total{margin:2px 0 0;font-size:13px;opacity:.9}
 .sum-card{position:relative;background:#fff;border:1px solid #e6eaf2;border-radius:22px;padding:16px 18px;margin:14px 0;box-shadow:0 6px 18px rgba(30,40,80,.06);cursor:pointer}
 .sum-card .eye-btn{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid #e1e6ef;background:#f5f7fb;color:#59667a;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 [dir=rtl] .sum-card .eye-btn{right:auto;left:12px}
@@ -701,6 +729,7 @@ function bind(){
   document.querySelectorAll('[data-dueopen]').forEach(b=>b.onclick=()=>{const it=dueItems[Number(b.dataset.dueopen)];if(it)openModal({type:'item',kind:it.kind,id:it.id,date:it.date||undefined});});}
  qs('#openSettings').onclick=()=>{settingsScroll=window.scrollY;settingsOpen=true;try{history.pushState({l:'s'},'')}catch{}render();window.scrollTo(0,0);};
  qs('#openIncome').onclick=()=>openModal({type:'income'});
+ document.querySelectorAll('[data-opensec]').forEach(b=>b.onclick=()=>openSection(b.dataset.opensec));
  qs('#toggleHide').onclick=e=>{e.stopPropagation();state.hideAmounts=!state.hideAmounts;save();render();};
  document.querySelectorAll('[data-acctdetail]').forEach(el=>el.onclick=()=>openModal({type:'account',key:el.dataset.acctdetail}));
  qs('#heroSync').onclick=()=>{Promise.resolve(syncGoogleDrive(true)).finally(()=>updateHeroSync());};
@@ -1034,7 +1063,9 @@ if(!(state.fx&&state.fx.updatedAt&&Date.now()-state.fx.updatedAt<12*3600*1000))v
 void syncMonthlyReminder(true);
 if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
 window.addEventListener('popstate',()=>{
+ if(pendingPop){pendingPop=false;const f=afterPop;afterPop=[];f.forEach(g=>g());return;}
  if(modalState){closeModal();return;}
+ if(sectionOpen){sectionOpen=null;render();window.scrollTo(0,sectionScroll);return;}
  if(settingsOpen){settingsOpen=false;render();window.scrollTo(0,settingsScroll);return;}
  if(planOpen){planOpen=false;render();window.scrollTo(0,planScroll);}
 });
