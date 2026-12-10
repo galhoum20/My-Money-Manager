@@ -352,6 +352,8 @@ async function refreshFx(manual){
   const a=document.activeElement;if(manual||!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))){const y=window.scrollY;render();window.scrollTo(0,y);}}
  else if(manual){alert(t('Could not update the rates. Check your internet connection and try again.','تعذّر تحديث الأسعار. تحقق من الاتصال بالإنترنت وأعد المحاولة.'));const b=document.querySelector('#refreshFx');if(b){b.disabled=false;b.innerHTML='↻ '+t('Update rates','تحديث الأسعار');}}
 }
+let fxLast=0;
+async function autoFx(){if(fxBusy||Date.now()-fxLast<60000)return false;fxLast=Date.now();const before=state.fx&&state.fx.updatedAt;try{await refreshFx(false);}catch{}return (state.fx&&state.fx.updatedAt)!==before;}
 let planOpen=false,planScroll=0,settingsOpen=false,settingsScroll=0,sectionOpen=null,sectionScroll=0,pendingPop=false,afterPop=[],modalState=null;const planExpanded=new Set();
 function billProjection(b){
  const out=[];if(!(num(b.annual)>0))return Array(12).fill(0);
@@ -410,6 +412,7 @@ function commitCard(){
 function openSection(key){
  const was=sectionOpen;if(!was)sectionScroll=window.scrollY;sectionOpen=key;uiSet('fold:'+key,true);
  if(!was){const go=()=>{try{history.pushState({l:'sec'},'')}catch{}};if(pendingPop)afterPop.push(go);else go();}
+ if(!was)void autoFx();
  render();window.scrollTo(0,0);
 }
 function renderSection(){
@@ -470,6 +473,7 @@ function showModal(){
  if(modalState.type==='item')bindItemModal(m);
  if(modalState.type==='addchoice')m.querySelectorAll('[data-choose]').forEach(b=>b.onclick=()=>{const kind=b.dataset.choose;modalState={type:'addform',kind,draft:newDraft(kind)};showModal();const f=document.querySelector('#mmmModal #dName');if(f&&f.focus)f.focus();});
  if(modalState.type==='addform')bindAddForm(m);
+ if(['addform','income','item'].includes(modalState.type)&&!modalState._fx){const st=modalState;st._fx=1;autoFx().then(ok=>{const mm=document.getElementById('mmmModal');if(!ok||!mm||modalState!==st)return;if(st.type==='addform'){readDraft(mm);showModal();}else if(st.type==='income'){const c=mm.querySelector('#mExtraCur');if(c)c.dispatchEvent(new Event('change'));}else showModal();});}
 }
 const newDraft=kind=>kind==='bill'?{name:'',category:'other',annual:'',currency:'SAR',freq:'12',custom:'',first:todayISO(),balance:'',accountId:null}:kind==='debt'?{name:'',who:'',amount:'',currency:'SAR',type:'parts',freq:'1',over:'6',adj:'0',first:todayISO(),accountId:null}:kind==='installment'?{name:'',amount:'',currency:'SAR',months:'12',first:todayISO(),accountId:null}:{name:'',category:'streaming',amount:'',currency:'SAR',period:'monthly',renewMonth:String(new Date().getMonth()+1),cardId:null,accountId:null};
 function addChoiceBody(){
@@ -1216,7 +1220,7 @@ async function syncMonthlyReminder(requestPermission=false){
  }catch(error){console.warn('Monthly reminder could not be scheduled',error);}
 }
 render();
-if(!(state.fx&&state.fx.updatedAt&&Date.now()-state.fx.updatedAt<12*3600*1000))void refreshFx(false);
+void autoFx();
 void syncMonthlyReminder(true);
 if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
 function inAppBack(){
@@ -1234,6 +1238,6 @@ window.addEventListener('popstate',()=>{
  if(settingsOpen){settingsOpen=false;render();window.scrollTo(0,settingsScroll);return;}
  if(planOpen){planOpen=false;render();window.scrollTo(0,planScroll);}
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.googleDriveConnected)void syncGoogleDrive(false);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void autoFx();if(state.googleDriveConnected)void syncGoogleDrive(false);}});
 window.addEventListener('focus',()=>{if(state.googleDriveConnected)void syncGoogleDrive(false);});
 window.addEventListener('online',()=>{if(state.googleDriveConnected)void syncGoogleDrive(false);});
