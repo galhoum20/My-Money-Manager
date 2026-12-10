@@ -14,7 +14,7 @@ const localISO = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).
 const todayISO = () => localISO();
 const addMonths = (iso, months) => { const d = new Date(`${iso}T12:00:00`); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+months); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return localISO(d); };
 const DEFAULT_GOOGLE_CLIENT_ID='537060919598-soihb0tcl53ofrr8rl38uq597rnuqrba.apps.googleusercontent.com';
-const defaults = { hideAmounts:false,salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],paymentLog:[],skips:{},accounts:[],extraIncome:[],subscriptions:[],debts:[],cards:[],fx:{rates:{},updatedAt:0,source:''},emergencyAccountId:null,extraAccountId:null,nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
+const defaults = { roundTen:true,hideAmounts:false,salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],paymentLog:[],skips:{},accounts:[],extraIncome:[],subscriptions:[],debts:[],cards:[],fx:{rates:{},updatedAt:0,source:''},emergencyAccountId:null,extraAccountId:null,nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
 const categories = {home:'🏠',car:'🚗',school:'🎓',utilities:'💡',insurance:'🛡️',subscription:'📱',health:'🩺',other:'📄'};
 function migrate(raw={}) {
  const s={...structuredClone(defaults),...raw}; s.balances={...defaults.balances,...(raw.balances||{})}; if(!String(s.googleDriveClientId||'').trim())s.googleDriveClientId=DEFAULT_GOOGLE_CLIENT_ID;
@@ -44,7 +44,8 @@ let moneyReveal=false;
 const withReveal=fn=>{const o=moneyReveal;moneyReveal=true;try{return fn();}finally{moneyReveal=o;}};
 const hiddenNow=()=>false;
 const moneyH=n=>state.hideAmounts?'••••••':money(n);
-const money=n=>hiddenNow()?'••••••':`${Number(n||0).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:0,maximumFractionDigits:0})} ${state.currency}`;
+const rnd=n=>state.roundTen?Math.round(Number(n||0)/10)*10:Math.round(Number(n||0));
+const money=n=>hiddenNow()?'••••••':`${rnd(n).toLocaleString(state.language==='ar'?'ar-SA':'en-US',{minimumFractionDigits:0,maximumFractionDigits:0})} ${state.currency}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const t=(en,ar)=>state.language==='ar'?ar:en;
 const billFreq=b=>Math.max(1,Math.floor(Number(b.frequencyMonths)||12));
@@ -157,6 +158,7 @@ function historyBody(){
  return `${list.length?`${listToggle('history',list.length,false)}<div id="historyList" ${listOpen('history',false)?'':'hidden'}><div class="history">${list.map(historyRowHtml).join('')}</div></div>`:`<p class="empty">${t('No transfers recorded yet.','لم يتم تسجيل تحويلات بعد.')}</p>`}`;
 }
 const walletLogo=`<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="mmmW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc83d"/><stop offset="1" stop-color="#f08a00"/></linearGradient><linearGradient id="mmmC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f4ecd0"/></linearGradient></defs><g transform="rotate(-9 32 22)"><rect x="12" y="6" width="38" height="25" rx="5" fill="url(#mmmC)"/><rect x="17" y="12" width="13" height="4.5" rx="2.2" fill="#b8893a"/><rect x="17" y="20" width="22" height="3" rx="1.5" fill="#d9bd6a"/></g><rect x="5" y="20" width="54" height="37" rx="10" fill="url(#mmmW)"/><path d="M5 30c0-5.5 4.5-10 10-10h34a10 10 0 0 1 10 10v2H5z" fill="#ffffff" opacity=".18"/><path d="M40 33h19v15H40a7.5 7.5 0 0 1 0-15z" fill="#ffe08a"/><circle cx="45.5" cy="40.5" r="3.4" fill="#fff"/><circle cx="45.5" cy="40.5" r="1.4" fill="#f08a00"/></svg>`;
+function roundPanel(){return foldPanel('round','🔢',t('Rounding','التقريب'),state.roundTen?t('Nearest 10','لأقرب 10'):t('Nearest whole number','لأقرب عدد صحيح'),`<label class="reminder-setting"><span>${t('Round amounts to the nearest 10','تقريب المبالغ لأقرب 10')}</span><input id="roundTen" type="checkbox" ${state.roundTen?'checked':''}></label><div class="hint">${t('Applies to every amount shown. Turn it off to round to the nearest whole number.','يُطبّق على كل المبالغ المعروضة. أوقفه للتقريب لأقرب عدد صحيح.')}</div>`);}
 function reminderPanel(){return foldPanel('reminder','🔔',t('Monthly transfer reminder','تذكير التحويل الشهري'),state.monthlyReminderEnabled?`${t('On','مفعل')} · ${esc(state.monthlyReminderTime||'09:00')}`:t('Off','متوقف'),`<label class="reminder-setting"><span>${t('Enable monthly notification','تفعيل إشعار شهري')}</span><input id="monthlyReminderEnabled" type="checkbox" ${state.monthlyReminderEnabled?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="monthlyReminderTime" type="time" value="${esc(state.monthlyReminderTime||'09:00')}"></label><div class="hint">${t('Scheduled for the 1st day of every month. The amount is refreshed whenever you update the app. Android notification permission is required.','مجدول لليوم الأول من كل شهر. يتم تحديث المبلغ عند تعديل بيانات التطبيق. يلزم السماح بإشعارات Android.')}</div>`);}
 function drivePanel(){return foldPanel('drive','☁',t('Google Drive sync','مزامنة Google Drive'),state.googleDriveConnected?t('Connected','متصل'):t('Not connected','غير متصل'),`<div class="drive-status"><span class="drive-dot ${state.googleDriveConnected?'connected':''}"></span><span>${state.googleDriveConnected?`${t('Connected as','متصل باسم')} ${esc(state.googleDriveEmail||'Google account')}`:t('Not connected','غير متصل')}</span></div><details class="adv-settings"><summary>${t('Advanced','متقدم')}</summary><label>${t('Google Web OAuth Client ID','معرّف عميل OAuth للويب من Google')}<input id="googleDriveClientId" type="text" autocomplete="off" placeholder="123456789-abc.apps.googleusercontent.com" value="${esc(state.googleDriveClientId||'')}"></label><div class="hint">${t('Already filled in. Change it only if you use your own Google Cloud project. Never enter a client secret here.','معبأ مسبقًا. غيّره فقط إذا كنت تستخدم مشروع Google Cloud الخاص بك. لا تدخل سرّ العميل هنا.')}</div></details><div class="hint">${t('Tap Connect, choose your Google account, and allow access. Your data is saved in a private app folder in your own Google Drive.','اضغط ربط واختر حساب Google الخاص بك ثم اسمح بالوصول. تُحفظ بياناتك في مجلد خاص بالتطبيق داخل Google Drive الخاص بك.')}</div><div class="hero-actions drive-actions"><button class="primary" id="connectGoogleDrive">${state.googleDriveConnected?t('Reconnect Google','إعادة الاتصال بـ Google'):t('Connect Google Drive','ربط Google Drive')}</button><button class="add" id="syncGoogleDrive" ${state.googleDriveConnected?'':'disabled'}>${t('Sync now','مزامنة الآن')}</button>${state.googleDriveConnected?`<button class="danger-outline" id="disconnectGoogleDrive">${t('Disconnect','قطع الاتصال')}</button>`:''}</div><p class="hint" id="driveSyncInfo">${state.googleDriveLastSync?`${t('Last successful sync','آخر مزامنة ناجحة')}: ${esc(state.googleDriveLastSync)}`:t('After connecting, the app syncs when opened, resumed, and after you make changes.','بعد الربط، تتم المزامنة عند فتح التطبيق والعودة إليه وبعد إجراء التغييرات.')}</p>`,'drive-panel');}
 function backupPanel(){return foldPanel('backup','💾',t('Backup & restore','النسخ الاحتياطي والاستعادة'),t('Export · Import','تصدير · استيراد'),`<div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="exportExcel">📊 ${t('Export Excel','تصدير Excel')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>`);}
@@ -412,7 +414,7 @@ function renderSection(){
 }
 function renderSettings(){
  const ar=state.language==='ar';document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
- document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${reminderPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}</main>`;
+ document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${roundPanel()}${reminderPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}</main>`;
  qs('#setBack').onclick=()=>{try{history.back()}catch{settingsOpen=false;render();}};
  bind();
 }
@@ -743,8 +745,8 @@ html,body{overflow-x:hidden;max-width:100%}
 :root{background:#fbfaf4!important}
 html,body{background:#fbfaf4!important}
 body{color:#12402a}
-.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:0 12px 0!important;display:grid!important;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:6px;align-items:end;text-align:center}
-.main-top .tree-art{grid-column:1;width:100%;aspect-ratio:500/716;background-repeat:no-repeat;background-position:left bottom;background-size:100% 100%;margin-left:-12px;width:calc(100% + 12px);pointer-events:none}
+.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:0 12px 0!important;display:grid!important;grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:6px;align-items:end;text-align:center}
+.main-top .tree-art{grid-column:1;width:100%;aspect-ratio:370/716;background-repeat:no-repeat;background-position:left bottom;background-size:100% 100%;margin-left:-12px;width:calc(100% + 12px);pointer-events:none}
 .main-top .brand-center{grid-column:2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0 30px}
 .main-top .brand-img{width:100%;max-width:250px;aspect-ratio:520/356;background-repeat:no-repeat;background-position:center;background-size:100% 100%}
 [dir=rtl] .main-top .tree-art{transform:scaleX(-1);margin-left:0;margin-right:-12px}
@@ -921,6 +923,7 @@ document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id
  qs('#connectGoogleDrive').onclick=connectGoogleDrive;
  qs('#syncGoogleDrive').onclick=()=>syncGoogleDrive(true);
  const disconnectButton=qs('#disconnectGoogleDrive');if(disconnectButton)disconnectButton.onclick=disconnectGoogleDrive;
+ qs('#roundTen').onchange=e=>{state.roundTen=e.target.checked;save();render();};
  qs('#monthlyReminderEnabled').onchange=e=>{state.monthlyReminderEnabled=e.target.checked;save();if(state.monthlyReminderEnabled)void syncMonthlyReminder(true);};
  qs('#monthlyReminderTime').onchange=e=>{state.monthlyReminderTime=e.target.value||'09:00';save()};
  qs('#exportData').onclick=exportBackup;qs('#exportExcel').onclick=exportExcel;qs('#importButton').onclick=()=>qs('#importFile').click();qs('#importFile').onchange=importBackup;
@@ -1100,7 +1103,7 @@ async function exportExcelRaw(){
  try{
   const XLSX=await import('xlsx');
   const cur=state.currency,r2=n=>Math.round((Number(n)||0)*100)/100,wb=XLSX.utils.book_new();
-  const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));Object.keys(ws).forEach(a=>{if(a[0]!=='!'&&ws[a]&&ws[a].t==='n'){ws[a].v=Math.round(ws[a].v);ws[a].z='#,##0';}});XLSX.utils.book_append_sheet(wb,ws,name);};
+  const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));Object.keys(ws).forEach(a=>{if(a[0]!=='!'&&ws[a]&&ws[a].t==='n'){ws[a].v=rnd(ws[a].v);ws[a].z='#,##0';}});XLSX.utils.book_append_sheet(wb,ws,name);};
   sheet(t('Summary','الملخص'),[
    [t('Bostan Orchard','بستان'),''],
    [t('Export date','تاريخ التصدير'),todayISO()],
