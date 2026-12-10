@@ -605,6 +605,16 @@ html,body{overflow-x:hidden;max-width:100%}
 .due-head{align-items:flex-start!important;gap:10px}
 .due-all{display:flex!important;flex-direction:column;align-items:center;gap:6px;margin:0!important;font-size:11px;font-weight:650;color:#59667a;cursor:pointer}
 .due-list{margin-top:6px}
+.due-grp{border-top:3px solid #1e63d6;margin-top:14px;padding-top:4px}
+.due-grp.g-installment{border-top-color:#f59e0b}.due-grp.g-subscription{border-top-color:#16845f}.due-grp.g-debt{border-top-color:#d6455d}
+.due-gh{display:flex;align-items:center;gap:12px;padding:10px 0}
+.due-gname{flex:1;min-width:0;background:transparent!important;border:none!important;padding:0!important;text-align:start;color:inherit!important;display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;font:inherit}
+.due-gname b{font-size:21px;font-weight:800;color:#172033}
+.due-gname small{font-size:12px;color:#788498;font-weight:500}
+.due-gh .switch{width:46px!important;height:26px!important;flex:0 0 46px!important}
+.due-chev{width:34px;height:34px;flex:0 0 34px;border-radius:50%!important;border:1px solid #e1e6ef!important;background:#f5f7fb!important;color:#59667a!important;display:flex!important;align-items:center;justify-content:center;padding:0!important}
+.due-chev svg{transition:transform .15s}.due-chev.open svg{transform:rotate(180deg)}
+.due-det{padding:0 0 6px 6px;border-top:1px solid #eef1f6}
 .due-allrow{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 8px;font-size:14px;font-weight:650;color:#59667a}
 .due-allrow .switch{width:46px!important;height:26px!important;flex:0 0 46px!important}
 .share-row{display:flex;gap:10px;margin-top:12px}
@@ -726,7 +736,9 @@ function dueCardHtml(){
  const noMonth=(state.subscriptions||[]).filter(x=>x.period==='yearly'&&!x.renewMonth&&!isSkipped('subscription',x.id)).length;
  const paidN=items.filter(i=>i.paid).length,left=items.filter(i=>!i.paid).reduce((a,i)=>a+i.amount,0);
  const gl={bill:['🧾',t('Bills','الفواتير')],installment:['💳',t('Installments','الأقساط')],debt:['🤝',t('Debts','الديون')],subscription:['📱',t('Subscriptions','الاشتراكات')]};
- const rows=items.map((i,n)=>(n===0||items[n-1].kind!==i.kind?(()=>{const g=items.filter(z=>z.kind===i.kind);return `<div class="due-group g-${i.kind}"><span>${gl[i.kind][0]} ${gl[i.kind][1]} · ${g.length}</span><b>${money(g.reduce((a,z)=>a+z.amount,0))}</b></div>`;})():'')+`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${kindLabel(i.kind)} · ${i.date?esc(i.date):i.yearly?t('Yearly','سنوي'):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`).join('');
+ const rowHtml=(i,n)=>`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${i.date?esc(i.date):i.yearly?t('Yearly','سنوي'):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`;
+ const rows=[...new Set(items.map(i=>i.kind))].map(kind=>{const g=items.map((i,n)=>[i,n]).filter(z=>z[0].kind===kind),open=uiGet('duegrp:'+kind,false),allPaid=g.every(z=>z[0].paid),paidC=g.filter(z=>z[0].paid).length,sum=g.reduce((a,z)=>a+z[0].amount,0);
+  return `<div class="due-grp g-${kind}"><div class="due-gh"><button class="due-gname" data-duetoggle="${kind}"><b>${gl[kind][0]} ${gl[kind][1]}</b><small>${paidC}/${g.length} · ${money(sum)}</small></button><span class="switch"><input type="checkbox" data-duegrp="${kind}" ${allPaid?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span><button class="due-chev ${open?'open':''}" data-duetoggle="${kind}" aria-expanded="${open}" aria-label="${t('Show details','عرض التفاصيل')}">${chevronSvg}</button></div>${open?`<div class="due-det">${g.map(z=>rowHtml(z[0],z[1])).join('')}</div>`:''}</div>`;}).join('');
  const sw=`<div class="due-allrow"><span>${t('All paid','الكل مدفوع')}</span><span class="switch"><input type="checkbox" id="dueAll" ${paidN===items.length?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span></div>`;
  if(uiGet('fold:due',undefined)===undefined)uiSet('fold:due',true);
  return foldPanel('due','🗓',t('Due this month','المستحق هذا الشهر'),`${paidN}/${items.length} · ${money(left)}`,`${sw}<div class="due-list">${rows}</div>${noMonth?`<p class="due-note">⚠️ ${noMonth} ${t('yearly subscription(s) have no payment month - edit them to set it.','اشتراك سنوي بدون شهر دفع - عدّلها لتحديد الشهر.')}</p>`:''}`,'due-panel');
@@ -742,6 +754,8 @@ function bind(){
  document.querySelectorAll('[data-hcancel]').forEach(b=>b.onclick=()=>cancelTransfer(Number(b.dataset.hcancel)));
  {const dueItems=dueThisMonth();
   document.querySelectorAll('[data-duesw]').forEach(el=>el.onchange=e=>{const it=dueItems[Number(el.dataset.duesw)];if(it)applyDue(it,e.target.checked,false);});
+  document.querySelectorAll('[data-duegrp]').forEach(el=>el.onchange=e=>{const on=e.target.checked;dueItems.filter(i=>i.kind===el.dataset.duegrp).forEach(it=>{if(it.paid!==on)applyDue(it,on,true);});const y=window.scrollY;save();render();window.scrollTo(0,y);});
+  document.querySelectorAll('[data-duetoggle]').forEach(b=>b.onclick=()=>{const k='duegrp:'+b.dataset.duetoggle;uiSet(k,!uiGet(k,false));const y=window.scrollY;render();window.scrollTo(0,y);});
   qs('#dueAll').onchange=e=>{const on=e.target.checked;dueItems.forEach(it=>{if(it.paid!==on)applyDue(it,on,true);});const y=window.scrollY;save();render();window.scrollTo(0,y);};
   document.querySelectorAll('[data-dueopen]').forEach(b=>b.onclick=()=>{const it=dueItems[Number(b.dataset.dueopen)];if(it)openModal({type:'item',kind:it.kind,id:it.id,date:it.date||undefined});});}
  qs('#openSettings').onclick=()=>{settingsScroll=window.scrollY;settingsOpen=true;try{history.pushState({l:'s'},'')}catch{}render();window.scrollTo(0,0);};
