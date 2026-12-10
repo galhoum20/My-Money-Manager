@@ -1,4 +1,6 @@
 import './style.css';
+import treeUrl from './tree.webp';
+import brandUrl from './brand.webp';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
@@ -172,7 +174,7 @@ function render(){
   const debtRows=(state.debts||[]).map(x=>{const rows=debtSchedule(x),paid=rows.filter(r=>r.paid).length;return ovRow({kind:'debt',id:x.id,icon:'🤝',name:esc(x.name),sub:`${x.who?esc(x.who)+' · ':''}${debtFreqLabel(Number(x.freq)||0)} · ${paid}/${rows.length} ${t('paid','مدفوعة')}${acctTag(x.accountId)}`,amount:debtReserveAt(x,0),skipped:isSkipped('debt',x.id),done:!rows.some(r=>!r.paid),unit:t('saving this month','ادخار هذا الشهر')})}).join('');
   const savingRows=[['emergency','🛟',t('Emergency savings','مدخرات الطوارئ'),emergencyRaw(),state.emergencyAccountId],['extra','🎯',t('Extra savings','ادخار إضافي'),extraRaw(),state.extraAccountId]].filter(r=>r[3]>0).map(r=>ovRow({kind:r[0],id:0,icon:r[1],name:r[2],sub:acctName(r[4])?`🏦 ${esc(acctName(r[4]))}`:'',amount:r[3],skipped:isSkipped(r[0],0),unit:t('per month','شهريًا')})).join('');
  document.querySelector('#app').innerHTML=`
- <header class="top main-top"><div class="tree-art" aria-hidden="true"></div><div class="brand-center"><h1>${t('Bostan','بستان')}</h1>${ar?'':'<div class="brand-sub">ORCHARD</div>'}<div class="orn"><i></i><b></b><i></i></div><div class="brand-kind">${t('MONEY MANAGER','مدير الأموال')}</div><p>${t('Plan your salary. Protect your money.','نظّم راتبك واحمِ أموالك')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
+ <header class="top main-top"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center"><div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div><p>${t('Plan your salary. Protect your money.','نظّم راتبك واحمِ أموالك')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
  <main>
   <section class="hero"><div class="eyebrow">${ar?`تحويل شهر ${monthName()}`:`${monthName().toUpperCase()} TRANSFER`}</div><div class="hero-amount">${money(total)}</div><p>${t('Transfer this amount to your separate account every payday.','حوّل هذا المبلغ إلى حسابك المنفصل في يوم الراتب.')}</p><div class="hero-actions"><button class="primary" id="recordTransfer">${t('Record transfer','تسجيل التحويل')}</button><label class="date-pick" aria-label="${t('Transfer date','تاريخ التحويل')}"><span>📅</span><input type="date" id="transferDate" value="${esc(transferDateValue)}"></label></div>${heroSyncHtml()}</section>
   <section class="sum-card" id="openIncome" role="button" tabindex="0"><button class="eye-btn" id="toggleHide" aria-label="${state.hideAmounts?t('Show amounts','إظهار المبالغ'):t('Hide amounts','إخفاء المبالغ')}">${state.hideAmounts?eyeOffSvg:eyeSvg}</button><span class="sc-k">${t('Available to spend','المتاح للصرف')}</span><strong class="sc-big ${spendable()<0?'negative':'positive'}">${moneyH(spendable())}</strong><small class="sc-s">${t('After all allocations','بعد جميع المخصصات')}</small><div class="sc-row"><span>${t('Monthly salary','الراتب الشهري')} <i class="metric-pen">${pencilSvg}</i></span><b>${moneyH(state.salary)}</b></div><small class="sc-s">${extraIncomeTotal()>0?`＋ ${moneyH(extraIncomeTotal())} ${t('extra this month','إضافي هذا الشهر')}`:t('Tap to edit or add extra income','اضغط للتعديل أو إضافة دخل إضافي')}</small></section>
@@ -723,19 +725,13 @@ html,body{overflow-x:hidden;max-width:100%}
 :root{background:#fbfaf4!important}
 html,body{background:#fbfaf4!important}
 body{color:#12402a}
-.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:30px 14px 56px!important;min-height:250px}
-.main-top .tree-art{position:absolute;left:0;bottom:0;width:46%;max-width:240px;aspect-ratio:300/358;background:url('./tree.webp') left bottom/contain no-repeat;pointer-events:none}
-[dir=rtl] .main-top .tree-art{left:auto;right:0;transform:scaleX(-1)}
-.main-top .brand-center{position:relative;margin-left:auto;width:56%;max-width:300px;align-items:center;gap:0;padding-top:10px}
-[dir=rtl] .main-top .brand-center{margin-left:0;margin-right:auto}
-.main-top h1{font-family:'Cinzel Decorative','Cinzel',Georgia,serif!important;font-weight:700!important;font-size:clamp(34px,10.5vw,46px)!important;letter-spacing:1px;color:#0f4a2f!important;text-shadow:1px 1px 0 #e3d08a;line-height:1;margin:0!important}
-[dir=rtl] .main-top h1{font-family:'Tajawal',Georgia,serif!important;font-weight:800!important;letter-spacing:0;font-size:clamp(40px,12vw,52px)!important}
-.brand-sub{font-family:'Cinzel',Georgia,serif;font-weight:600;font-size:clamp(20px,6vw,26px);letter-spacing:3px;color:#0f4a2f;margin-top:4px}
-.orn{display:flex;align-items:center;gap:6px;margin:8px 0 6px;width:100%;justify-content:center}
-.orn i{height:1.5px;background:#c9a94e;flex:1;max-width:44px}
-.orn b{width:15px;height:15px;border-radius:50%;background:#e6b84a;box-shadow:inset 0 0 0 2px #c9a94e}
-.brand-kind{font-family:'Cinzel',Georgia,serif;font-weight:500;font-size:clamp(13px,4vw,17px);letter-spacing:2px;color:#12402a}
-.main-top .brand-center p{font-size:12px;color:#12402a!important;margin:6px 0 0;line-height:1.35}
+.top.main-top{background:#fbfaf4!important;color:#12402a!important;box-shadow:none!important;border-bottom:2px solid #c9a94e;padding:22px 12px 0!important;display:grid!important;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:6px;align-items:end;text-align:center}
+.main-top .tree-art{grid-column:1;width:100%;aspect-ratio:300/358;background-repeat:no-repeat;background-position:left bottom;background-size:100% 100%;margin-left:-12px;width:calc(100% + 12px);pointer-events:none}
+.main-top .brand-center{grid-column:2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:26px}
+.main-top .brand-img{width:100%;max-width:250px;aspect-ratio:520/356;background-repeat:no-repeat;background-position:center;background-size:100% 100%}
+[dir=rtl] .main-top .tree-art{transform:scaleX(-1);margin-left:0;margin-right:-12px}
+.main-top .top-tools{grid-column:1/-1}
+.main-top .brand-center p{font-size:11.5px;color:#12402a!important;margin:0;line-height:1.35}
 .main-top .top-tools{background:#fff!important;border:1px solid #e6dcae;box-shadow:0 4px 14px #0f4a2f1a!important}
 .main-top .top-tools .icon-btn,.main-top .top-tools .lang-toggle,.main-top .top-tools select{background:#faf3dc!important;color:#12402a!important;border:1.5px solid #d9bd6a!important}
 .hero{background:#fbfaf4!important;color:#12402a!important;border:2px solid #c9a94e;box-shadow:inset 0 0 0 5px #fbfaf4,inset 0 0 0 6.5px #c9a94e,0 8px 22px #0f4a2f1f!important;padding:10px 12px 16px!important;overflow:hidden}
