@@ -82,6 +82,10 @@ const emergencyMonthly=()=>isSkipped('emergency',0)?0:emergencyRaw();
 const extraRaw=()=>num(state.extraMonthly)+num(state.extraYearly)/12;
 const extraMonthly=()=>isSkipped('extra',0)?0:extraRaw();
 const subCategories={google:'🔵',apple:'🍎',streaming:'📺',music:'🎵',software:'💻',ai:'🤖',cloud:'☁️',games:'🎮',education:'📚',other:'📦'};
+const SUB_SVG={
+tv:'<svg class="subico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3.5" width="20" height="14" rx="2.6" fill="#1f6b3a"/><rect x="4" y="5.5" width="16" height="10" rx="1.4" fill="#d9ecf5"/><path d="M10 8v5.2l4.4-2.6z" fill="#1f6b3a"/><rect x="7.5" y="19.2" width="9" height="2" rx="1" fill="#7a4a2a"/></svg>',
+google:'<svg class="subico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" fill="#4a7fd8"/><rect x="14" y="3" width="7" height="7" rx="2" fill="#e5554d"/><rect x="3" y="14" width="7" height="7" rx="2" fill="#f2b632"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#3da35d"/></svg>'};
+const subIcon=c=>c==='streaming'?SUB_SVG.tv:c==='google'?SUB_SVG.google:(subCategories[c]||'📦');
 const subCategoryLabel=c=>({google:t('Google apps','تطبيقات جوجل'),apple:t('Apple apps','تطبيقات آبل'),streaming:t('Streaming / watching','المشاهدة والبث'),music:t('Music & audio','الموسيقى والصوتيات'),software:t('Programs / software','البرامج'),ai:t('AI tools','أدوات الذكاء الاصطناعي'),cloud:t('Cloud storage','التخزين السحابي'),games:t('Games','الألعاب'),education:t('Learning / news','التعلّم والأخبار'),other:t('Other','أخرى')}[c]||t('Other','أخرى'));
 const subCurrencies=['SAR','USD','EGP','EUR','AED','KWD','OMR','GBP'];
 const FX_FALLBACK={USD:1,SAR:3.75,EGP:50,EUR:0.92,AED:3.6725,KWD:0.307,OMR:0.3845,GBP:0.78};
@@ -174,7 +178,7 @@ function render(){
  const total=totalTransfer(), ar=state.language==='ar'; document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
  const billRows=state.bills.map(b=>ovRow({kind:'bill',id:b.id,icon:categories[b.category]||'📄',name:esc(b.name),sub:`${money(billInstallment(b))} · ${frequencyLabel(billFreq(b))}${acctTag(b.accountId)}`,amount:billReserveRaw(b),skipped:isSkipped('bill',b.id),unit:t('this month','هذا الشهر')})).join('');
   const installmentRows=state.installments.map(x=>{const rows=installmentSchedule(x),paid=rows.filter(r=>r.paid).length;return ovRow({kind:'installment',id:x.id,icon:'💳',name:esc(x.name),sub:`${money(instAmtApp(x))}${nativeNote(x.amount,x.currency)} · ${paid}/${rows.length} ${t('paid','مدفوعة')}${acctTag(x.accountId)}`,amount:installmentRaw(x),skipped:isSkipped('installment',x.id),done:!installmentRaw(x),unit:t('per month','شهريًا')})}).join('');
-  const subRows=(state.subscriptions||[]).map(x=>ovRow({kind:'subscription',id:x.id,icon:subCategories[x.category]||'📦',name:esc(x.name),sub:`${subNative(x)}${cardName(x.cardId)?` · 💳 ${esc(cardName(x.cardId))}`:''}${acctTag(x.accountId)}`,amount:subscriptionRaw(x),skipped:isSkipped('subscription',x.id),unit:t('per month','شهريًا')})).join('');
+  const subRows=(state.subscriptions||[]).map(x=>ovRow({kind:'subscription',id:x.id,icon:subIcon(x.category),name:esc(x.name),sub:`${subNative(x)}${cardName(x.cardId)?` · 💳 ${esc(cardName(x.cardId))}`:''}${acctTag(x.accountId)}`,amount:subscriptionRaw(x),skipped:isSkipped('subscription',x.id),unit:t('per month','شهريًا')})).join('');
   const debtRows=(state.debts||[]).map(x=>{const rows=debtSchedule(x),paid=rows.filter(r=>r.paid).length;return ovRow({kind:'debt',id:x.id,icon:'🤝',name:esc(x.name),sub:`${x.who?esc(x.who)+' · ':''}${debtFreqLabel(Number(x.freq)||0)} · ${paid}/${rows.length} ${t('paid','مدفوعة')}${acctTag(x.accountId)}`,amount:debtReserveAt(x,0),skipped:isSkipped('debt',x.id),done:!rows.some(r=>!r.paid),unit:t('saving this month','ادخار هذا الشهر')})}).join('');
   const savingRows=[['emergency','🛟',t('Emergency savings','مدخرات الطوارئ'),emergencyRaw(),state.emergencyAccountId],['extra','🎯',t('Extra savings','ادخار إضافي'),extraRaw(),state.extraAccountId]].filter(r=>r[3]>0).map(r=>ovRow({kind:r[0],id:0,icon:r[1],name:r[2],sub:acctName(r[4])?`🏦 ${esc(acctName(r[4]))}`:'',amount:r[3],skipped:isSkipped(r[0],0),unit:t('per month','شهريًا')})).join('');
  document.querySelector('#app').innerHTML=`
@@ -291,10 +295,10 @@ const subNative=x=>`${hiddenNow()?'•••':Number(num(x.amount)).toLocaleStri
 function fxInfo(){const f=state.fx||{};return f.updatedAt?`${t('Rates updated','تم تحديث الأسعار')}: ${new Date(f.updatedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}`:t('Using approximate rates until updated','أسعار تقريبية حتى يتم التحديث');}
 function subViewCard(x){
  const need=x.currency!==state.currency;
- return `<div class="entry bill-view sub-entry" data-id="${x.id}" data-type="sub-view"><div class="bill-view-head"><span class="bill-icon">${subCategories[x.category]||'📦'}</span><div class="bill-view-title"><strong>${esc(x.name)}</strong><small>${subCategoryLabel(x.category)} · ${subNative(x)}${cardName(x.cardId)?` · 💳 ${esc(cardName(x.cardId))}`:''}${acctTag(x.accountId)}</small></div><button class="edit-pencil" data-edit="${x.id}" aria-label="${t('Edit subscription','تعديل الاشتراك')}">${pencilSvg}</button></div><div class="bill-stats sub-stats"><div><small>${t('Per month','شهريًا')}</small><b>${money(subMonthlyIn(x,state.currency))}</b></div><div><small>${t('Per year','سنويًا')}</small><b>${money(subMonthlyIn(x,state.currency)*12)}</b></div>${need?`<div><small>${t('Converted from','محوّل من')}</small><b>${esc(x.currency)}</b></div>`:''}</div>${isSkipped('subscription',x.id)?`<div class="skip-note">⏸ ${t('Skipped this month - not counted in the transfer','متخطى هذا الشهر - غير محسوب في التحويل')}</div>`:''}</div>`;
+ return `<div class="entry bill-view sub-entry" data-id="${x.id}" data-type="sub-view"><div class="bill-view-head"><span class="bill-icon">${subIcon(x.category)}</span><div class="bill-view-title"><strong>${esc(x.name)}</strong><small>${subCategoryLabel(x.category)} · ${subNative(x)}${cardName(x.cardId)?` · 💳 ${esc(cardName(x.cardId))}`:''}${acctTag(x.accountId)}</small></div><button class="edit-pencil" data-edit="${x.id}" aria-label="${t('Edit subscription','تعديل الاشتراك')}">${pencilSvg}</button></div><div class="bill-stats sub-stats"><div><small>${t('Per month','شهريًا')}</small><b>${money(subMonthlyIn(x,state.currency))}</b></div><div><small>${t('Per year','سنويًا')}</small><b>${money(subMonthlyIn(x,state.currency)*12)}</b></div>${need?`<div><small>${t('Converted from','محوّل من')}</small><b>${esc(x.currency)}</b></div>`:''}</div>${isSkipped('subscription',x.id)?`<div class="skip-note">⏸ ${t('Skipped this month - not counted in the transfer','متخطى هذا الشهر - غير محسوب في التحويل')}</div>`:''}</div>`;
 }
 function subEditCard(x){
- return `<div class="entry" data-id="${x.id}" data-type="sub"><div class="entry-title"><span class="bill-icon">${subCategories[x.category]||'📦'}</span><input class="name" aria-label="${t('Subscription name','اسم الاشتراك')}" value="${esc(x.name)}"><button class="remove" data-remove-sub="${x.id}" aria-label="${t('Remove subscription','حذف الاشتراك')}">×</button></div>
+ return `<div class="entry" data-id="${x.id}" data-type="sub"><div class="entry-title"><span class="bill-icon">${subIcon(x.category)}</span><input class="name" aria-label="${t('Subscription name','اسم الاشتراك')}" value="${esc(x.name)}"><button class="remove" data-remove-sub="${x.id}" aria-label="${t('Remove subscription','حذف الاشتراك')}">×</button></div>
  <label>${t('Category','التصنيف')}<select class="category">${Object.keys(subCategories).map(c=>`<option value="${c}" ${x.category===c?'selected':''}>${subCategories[c]} ${subCategoryLabel(c)}</option>`).join('')}</select></label>
  <div class="two"><label>${t('Price','السعر')}<input class="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${x.amount}"></label><label>${t('Currency','العملة')}<select class="currency">${subCurrencies.map(c=>`<option ${x.currency===c?'selected':''}>${c}</option>`).join('')}</select></label></div>
  <label>${t('Billed','يُدفع')}<select class="period"><option value="monthly" ${x.period!=='yearly'?'selected':''}>${t('Every month','كل شهر')}</option><option value="yearly" ${x.period==='yearly'?'selected':''}>${t('Every year','كل سنة')}</option></select></label>
@@ -330,7 +334,7 @@ function debtsPanel(){
 function subscriptionsPanel(){
  const subs=state.subscriptions||[],cur=state.currency;
  const catMap={},cardMap={};subs.forEach(x=>{const v=subscriptionReserve(x);catMap[x.category]=(catMap[x.category]||0)+v;const k=x.cardId??'none';cardMap[k]=(cardMap[k]||0)+v;});
- const catChips=Object.keys(catMap).filter(k=>catMap[k]>0).map(k=>`<span class="sub-chip">${subCategories[k]||'📦'} ${subCategoryLabel(k)} <b>${money(catMap[k])}</b></span>`).join('');
+ const catChips=Object.keys(catMap).filter(k=>catMap[k]>0).map(k=>`<span class="sub-chip">${subIcon(k)} ${subCategoryLabel(k)} <b>${money(catMap[k])}</b></span>`).join('');
  const cardChips=Object.keys(cardMap).filter(k=>cardMap[k]>0&&(state.cards||[]).length).map(k=>`<span class="sub-chip">💳 ${k==='none'?t('No card','بدون بطاقة'):esc(cardName(Number(k))||'?')} <b>${money(cardMap[k])}</b></span>`).join('');
  const body=`<div class="sub-fx"><span>${fxInfo()}</span><button class="add" id="refreshFx">↻ ${t('Update rates','تحديث الأسعار')}</button></div>
  <details class="adv-settings"><summary>💳 ${t('My payment cards','بطاقاتي')} (${(state.cards||[]).length})</summary><div class="acct-add"><input id="newCardName" type="text" placeholder="${t('Card name, e.g. Visa 1234','اسم البطاقة، مثل: فيزا 1234')}"><button class="add" id="addCard">＋ ${t('Add','إضافة')}</button></div>${(state.cards||[]).map(c=>`<div class="acct-item"><span>💳</span><input class="card-name" data-card="${c.id}" value="${esc(c.name)}" aria-label="${t('Card name','اسم البطاقة')}"><button class="remove" data-remove-card="${c.id}" aria-label="${t('Remove card','حذف البطاقة')}">×</button></div>`).join('')}</details>
@@ -582,7 +586,7 @@ function itemModalBody(){
   paid=scheduleCard(rows);
  }else{
   const x=(state.subscriptions||[]).find(y=>y.id===id);if(!x)return itemGone();
-  icon=subCategories[x.category]||'📦';name=esc(x.name);const mk=todayISO().slice(0,7),on=!!(x.paid&&x.paid[mk]);
+  icon=subIcon(x.category);name=esc(x.name);const mk=todayISO().slice(0,7),on=!!(x.paid&&x.paid[mk]);
   info=[row(t('Category','التصنيف'),subCategoryLabel(x.category)),row(t('Price','السعر'),subNative(x)),row(t('Per month','شهريًا'),money(subscriptionRaw(x))),row(t('Card','البطاقة'),esc(cardName(x.cardId)||'—')),row(t('Account','الحساب'),esc(acctName(x.accountId)||'—'))];
   paid=`<div class="paid-card ${on?'on':''}"><div class="paid-main"><b>${t('Paid','تم السداد')}</b><small>${monthName()} · ${money(subscriptionRaw(x))}</small></div>${sw(on)}</div>`;
  }
@@ -607,6 +611,15 @@ document.addEventListener('click',e=>{
  b.textContent='…';b.disabled=true;
  Promise.resolve(refreshFx(true)).then(()=>{if(modalState&&m){if(modalState.type==='addform')showModal();else{const c=m.querySelector('#mExtraCur');if(c&&c.dispatchEvent)c.dispatchEvent(new Event('change'));}}document.querySelectorAll('.rate-refresh').forEach(x=>{x.textContent='↻';x.disabled=false;});});
 },true);
+
+function enhanceCats(){document.querySelectorAll('select').forEach(sel=>{if(sel.dataset.cp||!sel.querySelector('option[value="streaming"]'))return;sel.dataset.cp='1';sel.style.setProperty('display','none','important');
+ const wrap=document.createElement('div');wrap.className='catpick';const cur=document.createElement('button');cur.type='button';cur.className='catpick-cur';const list=document.createElement('div');list.className='catpick-list';list.hidden=true;
+ const paint=()=>{cur.innerHTML=`${subIcon(sel.value)}<span>${subCategoryLabel(sel.value)}</span><i>▾</i>`;};
+ Object.keys(subCategories).forEach(c=>{const b=document.createElement('button');b.type='button';b.className='catpick-opt'+(sel.value===c?' on':'');b.innerHTML=`${subIcon(c)}<span>${subCategoryLabel(c)}</span>`;b.onclick=e=>{e.preventDefault();e.stopPropagation();sel.value=c;list.hidden=true;paint();sel.dispatchEvent(new Event('change',{bubbles:true}));};list.appendChild(b);});
+ cur.onclick=e=>{e.preventDefault();e.stopPropagation();const open=list.hidden;document.querySelectorAll('.catpick-list').forEach(l=>l.hidden=true);list.hidden=!open;};
+ paint();wrap.append(cur,list);sel.after(wrap);});}
+document.addEventListener('click',()=>document.querySelectorAll('.catpick-list').forEach(l=>l.hidden=true));
+try{let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;enhanceCats();});}).observe(document.documentElement,{childList:true,subtree:true});}catch{}
 function injectCss(){try{if(document.getElementById('mmm-extra-css'))return;try{const lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap';(document.head||document.documentElement).appendChild(lk);}catch{}const st=document.createElement('style');st.id='mmm-extra-css';st.textContent=EXTRA_CSS;(document.head||document.documentElement).appendChild(st);}catch{}}
 const EXTRA_CSS=`
 .main-top{position:relative;display:block!important;text-align:center;padding:26px 16px 52px!important;overflow:visible!important}
@@ -628,6 +641,29 @@ html,body{overflow-x:hidden;max-width:100%}
 .main-top .top-tools .lang-toggle{padding:0 12px!important}
 .main-top .top-tools select{padding:0 10px!important;min-width:64px}
 .main-top+main{padding-top:44px}
+.subico{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}
+.bill-icon .subico{width:26px;height:26px;vertical-align:middle}
+.catpick{position:relative;margin-top:4px}
+.catpick-cur{width:100%;display:flex!important;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1.5px solid #e1d3a0!important;background:#fff!important;font:inherit;font-size:16px;color:#12402a!important;text-align:start}
+.catpick-cur i{margin-inline-start:auto;font-style:normal;color:#6b7a6e}
+.catpick-list{position:absolute;z-index:60;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1.5px solid #e1d3a0;border-radius:12px;max-height:250px;overflow:auto;box-shadow:0 10px 24px #0f4a2f26}
+.catpick-list[hidden]{display:none}
+.catpick-opt{display:flex!important;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0!important;background:transparent!important;font:inherit;font-size:15px;color:#12402a!important;text-align:start;border-radius:0!important}
+.catpick-opt.on,.catpick-opt:active{background:#faf3dc!important}
+.due-panel .due-grp{margin-top:6px!important;padding-top:0!important;border-top-width:2px!important}
+.due-panel .due-gh{gap:8px!important;padding:5px 0!important}
+.due-panel .due-gname{gap:0!important}
+.due-panel .due-gname b{font-size:16px!important;font-weight:700!important}
+.due-panel .due-gname small{font-size:11px!important}
+.due-panel .switch,.due-panel .due-allrow .switch,.due-panel .due-gh .switch,.due-panel .due-row .switch{width:36px!important;height:21px!important;flex:0 0 36px!important}
+.due-panel .switch i::after{width:15px!important;height:15px!important;top:3px!important;left:3px!important}
+.due-panel .switch input:checked+i::after{transform:translateX(15px)!important}
+[dir=rtl] .due-panel .switch i::after{left:auto!important;right:3px!important}
+[dir=rtl] .due-panel .switch input:checked+i::after{transform:translateX(-15px)!important}
+.due-panel .due-chev{width:26px!important;height:26px!important;flex:0 0 26px!important}
+.due-panel .due-allrow{padding:0 2px 2px!important;font-size:13px!important}
+.due-panel .due-row{padding-top:4px!important;padding-bottom:4px!important;font-size:14px!important}
+
 .ar-title{font-family:'Aref Ruqaa',serif!important;font-weight:700;font-size:clamp(72px,23vw,92px);line-height:1.1;color:#0f4a2f;text-shadow:2px 2px 0 #e3d08a}
 .ar-en{font-family:'Cinzel',Georgia,serif!important;font-weight:600;letter-spacing:5px;color:#0f4a2f;font-size:16px;direction:ltr;margin-top:-2px}
 .main-top .orn{display:flex;align-items:center;gap:6px;justify-content:center;width:100%}
@@ -807,7 +843,7 @@ function dueThisMonth(){
  state.installments.forEach(x=>{installmentSchedule(x).forEach(r=>{if(r.date.slice(0,7)===mk)out.push({kind:'installment',id:x.id,name:x.name,icon:'💳',date:r.date,amount:r.amount,paid:!!r.paid});});});
  (state.debts||[]).forEach(x=>{if(isSkipped('debt',x.id))return;debtSchedule(x).forEach(r=>{if(r.date.slice(0,7)===mk)out.push({kind:'debt',id:x.id,name:x.name,icon:'🤝',date:r.date,amount:r.amount,paid:!!r.paid});});});
  const ord={bill:0,installment:1,debt:2};out.sort((a,b)=>(ord[a.kind]-ord[b.kind])||(a.date<b.date?-1:a.date>b.date?1:0));
- (state.subscriptions||[]).forEach(x=>{if(isSkipped('subscription',x.id)||!(num(x.amount)>0))return;const yr=x.period==='yearly';if(yr&&Number(x.renewMonth)!==new Date().getMonth()+1)return;out.push({kind:'subscription',id:x.id,name:x.name,icon:subCategories[x.category]||'📦',date:'',yearly:yr,amount:yr?fxConvert(num(x.amount),x.currency||'SAR',state.currency):subscriptionRaw(x),paid:!!(x.paid&&x.paid[mk])});});
+ (state.subscriptions||[]).forEach(x=>{if(isSkipped('subscription',x.id)||!(num(x.amount)>0))return;const yr=x.period==='yearly';if(yr&&Number(x.renewMonth)!==new Date().getMonth()+1)return;out.push({kind:'subscription',id:x.id,name:x.name,icon:subIcon(x.category),date:'',yearly:yr,amount:yr?fxConvert(num(x.amount),x.currency||'SAR',state.currency):subscriptionRaw(x),paid:!!(x.paid&&x.paid[mk])});});
  return out;
 }
 function dueCardHtml(){
