@@ -191,6 +191,7 @@ function extraPanel(){const gs=state.goals||[];return foldPanel('extra','🎯',`
 const VCUR_NAMES={SAR:['Saudi riyal','ريال سعودي'],EGP:['Egyptian pound','جنيه مصري'],USD:['US dollar','دولار أمريكي'],EUR:['Euro','يورو'],AED:['UAE dirham','درهم إماراتي'],KWD:['Kuwaiti dinar','دينار كويتي'],OMR:['Omani rial','ريال عماني'],GBP:['Pound sterling','جنيه إسترليني'],QAR:['Qatari riyal','ريال قطري'],BHD:['Bahraini dinar','دينار بحريني'],JOD:['Jordanian dinar','دينار أردني'],CHF:['Swiss franc','فرنك سويسري'],CAD:['Canadian dollar','دولار كندي'],AUD:['Australian dollar','دولار أسترالي'],JPY:['Japanese yen','ين ياباني'],CNY:['Chinese yuan','يوان صيني'],INR:['Indian rupee','روبية هندية'],TRY:['Turkish lira','ليرة تركية']};
 const VMK={SA:{cur:'SAR',flag:'🇸🇦',en:'Saudi Arabia',ar:'السعودية'},EG:{cur:'EGP',flag:'🇪🇬',en:'Egypt',ar:'مصر'}};
 const VKARATS=[24,21,18];
+const vn=x=>Number(x)||0;
 const vaultCurs=()=>Object.keys(FX_FALLBACK);
 const vcurLabel=c=>{const n=VCUR_NAMES[c];return n?`${c} — ${t(n[0],n[1])}`:c;};
 const vcurOptions=sel=>vaultCurs().map(c=>`<option value="${c}" ${c===sel?'selected':''}>${esc(vcurLabel(c))}</option>`).join('');
@@ -210,7 +211,7 @@ const goldGrams=it=>num(it.bars)*num(it.grams);
 const goldItemVal=(it,mk)=>goldGrams(it)*goldPrice(mk,Number(it.karat));
 const goldValMk=mk=>V().gold.items.reduce((a,it)=>a+goldItemVal(it,mk),0);
 const goldTotal=()=>{const v=V(),mk=v.gold.market;return fxConvert(goldValMk(mk),VMK[mk].cur,v.cur);};
-const walletBal=w=>(w.entries||[]).reduce((a,e)=>a+num(e.amount),0);
+const walletBal=w=>(w.entries||[]).reduce((a,e)=>a+vn(e.amount),0);
 const moneyTotal=()=>{const v=V();return v.wallets.reduce((a,w)=>a+fxConvert(walletBal(w),w.cur,v.cur),0);};
 const stockVal=s=>num(s.qty)*num(s.price),stockCost=s=>num(s.qty)*num(s.buy);
 const stocksTotal=()=>{const v=V();return v.stocks.reduce((a,s)=>a+fxConvert(stockVal(s),s.cur,v.cur),0);};
@@ -274,8 +275,9 @@ function vMoneyBody(){
  <p class="hint">${t('Make a wallet for each currency, then add money to it with the date and where it came from.','أنشئ محفظة لكل عملة ثم أضف إليها المال مع التاريخ ومصدره.')}</p></section>
  ${ws.length?ws.map(w=>{const bal=walletBal(w),open=uiGet('vw:'+w.id,false),es=(w.entries||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);return `<section class="v-card"><div class="v-ch"><b>${esc(w.name||w.cur)} <small>${w.cur}</small></b><button class="v-del" data-vwdel="${w.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>
  <div class="v-bal">${vf(bal,w.cur,2)}</div>${w.cur!==v.cur?`<small class="v-eq">≈ ${vf(fxConvert(bal,w.cur,v.cur),v.cur)}</small>`:''}
- <div class="v-btns"><button class="v-mini on" data-vwadd="${w.id}">＋ ${t('Add money','إضافة مال')}</button><button class="v-mini" data-vwhist="${w.id}">${open?'▲':'▼'} ${t('History','السجل')} (${es.length})</button></div>
- ${open?(es.length?`<div class="v-hist">${es.map(e=>`<div class="v-row sm"><div><b>${esc(e.date)}</b><small>${e.note?esc(e.note):'—'}</small></div><div class="v-amt ${num(e.amount)<0?'neg':'pos'}"><b>${num(e.amount)<0?'−':'+'}${vf(Math.abs(num(e.amount)),w.cur,2)}</b></div><button class="v-del" data-vedel="${w.id}:${e.id}" aria-label="${t('Delete','حذف')}">✕</button></div>`).join('')}</div>`:`<p class="empty">${t('No entries yet.','لا توجد حركات بعد.')}</p>`):''}</section>`;}).join(''):`<p class="empty v-empty">${t('No wallets yet. Tap “New wallet” to start.','لا توجد محافظ بعد. اضغط «محفظة جديدة» للبدء.')}</p>`}
+ ${(()=>{const gr=vAcctGroups(w);return gr.length>1||(gr.length===1&&gr[0].key!=='none')?`<div class="v-accts">${gr.map(g=>`<div class="v-sum"><span>${g.icon} ${esc(g.name)}</span><b>${vf(g.bal,w.cur,2)}</b></div>`).join('')}</div>`:'';})()}
+ <div class="v-btns"><button class="v-mini on" data-vwadd="${w.id}">＋ ${t('Add money','إضافة مال')}</button><button class="v-mini out" data-vwout="${w.id}">− ${t('Withdraw','سحب')}</button><button class="v-mini" data-vwhist="${w.id}">${open?'▲':'▼'} ${t('History','السجل')} (${es.length})</button></div>
+ ${open?(es.length?`<div class="v-hist">${es.map(e=>`<div class="v-row sm"><div><b>${esc(e.date)}</b><small>${e.acct!=null?(e.acct==='cash'?'💵 ':'🏦 ')+esc(vAcctName(w,e.acct))+(e.note?' · ':''):''}${e.note?esc(e.note):(e.acct!=null?'':'—')}</small></div><div class="v-amt ${vn(e.amount)<0?'neg':'pos'}"><b>${vn(e.amount)<0?'−':'+'}${vf(Math.abs(vn(e.amount)),w.cur,2)}</b></div><button class="v-del" data-vedel="${w.id}:${e.id}" aria-label="${t('Delete','حذف')}">✕</button></div>`).join('')}</div>`:`<p class="empty">${t('No entries yet.','لا توجد حركات بعد.')}</p>`):''}</section>`;}).join(''):`<p class="empty v-empty">${t('No wallets yet. Tap “New wallet” to start.','لا توجد محافظ بعد. اضغط «محفظة جديدة» للبدء.')}</p>`}
  ${ws.length>1?`<div class="v-sum tot"><span>${t('All wallets','كل المحافظ')}</span><b>${vf(moneyTotal(),v.cur)}</b></div>`:''}`;
 }
 function vWalletAddSheet(){
@@ -286,15 +288,46 @@ function vWalletAddSheet(){
   m.querySelector('#vwSave').onclick=()=>{const cur=m.querySelector('#vwC').value;V().wallets.push({id:vid(),cur,name:m.querySelector('#vwN').value.trim()||(VCUR_NAMES[cur]?t(VCUR_NAMES[cur][0],VCUR_NAMES[cur][1]):cur),entries:[]});save();vBackSheet();};
  });
 }
-function vEntrySheet(wid){
- const w=V().wallets.find(x=>String(x.id)===String(wid));if(!w)return;
+const vAcctName=(w,id)=>id==='cash'?t('Cash','نقدًا'):(((w.banks||[]).find(b=>String(b.id)===String(id))||{}).name||t('Unspecified','غير محدد'));
+function vAcctGroups(w){
+ const m={};(w.entries||[]).forEach(e=>{const k=e.acct==null?'none':String(e.acct);m[k]=(m[k]||0)+vn(e.amount);});(w.banks||[]).forEach(b=>{if(!(String(b.id) in m))m[String(b.id)]=0;});
+ const ord=k=>k==='cash'?0:k==='none'?2:1;
+ return Object.keys(m).sort((a,b)=>ord(a)-ord(b)).map(k=>({key:k,name:k==='none'?t('Unspecified','غير محدد'):vAcctName(w,k),bal:m[k],icon:k==='cash'?'💵':k==='none'?'•':'🏦'}));
+}
+function vEntrySheet(wid,mode){
+ const w=V().wallets.find(x=>String(x.id)===String(wid));if(!w)return;w.banks=w.banks||[];
+ const pay=dueThisMonth().filter(i=>!i.paid),out0=mode==='out';
  openVSheet(`${vsHead('💵',`${esc(w.name)} · ${w.cur}`)}
- <div class="v-seg two-seg" id="vtype"><button class="on" data-t="1">＋ ${t('Add','إضافة')}</button><button data-t="-1">− ${t('Withdraw','سحب')}</button></div>
+ <div class="v-seg two-seg" id="vtype"><button class="${out0?'':'on'}" data-t="1">＋ ${t('Add','إضافة')}</button><button class="${out0?'on':''}" data-t="-1">− ${t('Withdraw','سحب')}</button></div>
  <label>${t('Amount','المبلغ')} (${w.cur})<input id="veA" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
- <div class="two"><label>${t('Date','التاريخ')}<input id="veD" type="date" value="${vDate()}"></label><label>${t('From (note)','المصدر (ملاحظة)')}<input id="veN" type="text" maxlength="40" placeholder="${t('e.g. Salary, Ahmed','مثال: راتب، أحمد')}"></label></div>
+ <div class="v-lbl" id="veWhereL">${t('Where is it?','أين المبلغ؟')}</div>
+ <div class="v-seg" id="vkind"><button class="on" data-k="bank">🏦 ${t('Bank','بنك')}</button><button data-k="cash">💵 ${t('Cash','نقدًا')}</button></div>
+ <div id="vbankBox">${w.banks.length?`<select id="veBank">${w.banks.map(b=>`<option value="${b.id}">${esc(b.name)} — ${vf(vAcctGroups(w).find(g=>g.key===String(b.id)).bal,w.cur,2)}</option>`).join('')}<option value="new">＋ ${t('New bank','بنك جديد')}</option></select>`:''}<input id="veBankNew" type="text" maxlength="30" placeholder="${t('Bank name (e.g. Al Rajhi)','اسم البنك (مثال: الراجحي)')}" ${w.banks.length?'hidden':''}></div>
+ <div class="two"><label>${t('Date','التاريخ')}<input id="veD" type="date" value="${vDate()}"></label><label id="veNL">${t('From (note)','المصدر (ملاحظة)')}<input id="veN" type="text" maxlength="40" placeholder="${t('e.g. Salary, Ahmed','مثال: راتب، أحمد')}"></label></div>
+ <div id="vpayBox" hidden><div class="v-lbl">${t('What is it for?','لأي غرض؟')}</div><div class="v-seg" id="vuse"><button class="on" data-u="0">${t('Just withdraw','سحب فقط')}</button><button data-u="1" ${pay.length?'':'disabled'}>🧾 ${t('Pay a due item','سداد مستحق')}</button></div>
+ <div id="vpayPick" hidden><select id="vePay">${pay.map((i,n)=>`<option value="${n}">${i.icon} ${esc(i.name)} — ${money(i.amount)}</option>`).join('')}</select></div>${pay.length?'':`<p class="hint">${t('Nothing left to pay this month.','لا يوجد مستحق غير مدفوع هذا الشهر.')}</p>`}</div>
  <button class="primary wide" id="veSave">${t('Save','حفظ')}</button>`,m=>{
-  let sign=1;m.querySelectorAll('#vtype button').forEach(b=>b.onclick=()=>{sign=Number(b.dataset.t);m.querySelectorAll('#vtype button').forEach(x=>x.classList.toggle('on',x===b));});
-  m.querySelector('#veSave').onclick=()=>{const a=num(m.querySelector('#veA').value);if(!(a>0)){m.querySelector('#veA').focus();return;}w.entries=w.entries||[];w.entries.push({id:vid(),date:m.querySelector('#veD').value||vDate(),amount:sign*a,note:m.querySelector('#veN').value.trim()});uiSet('vw:'+w.id,true);save();vBackSheet();};
+  const q=s=>m.querySelector(s);let sign=out0?-1:1,kind='bank',use=0,dirty=false;
+  const sync=()=>{q('#vpayBox').hidden=sign>0;q('#veNL').firstChild.textContent=sign>0?t('From (note)','المصدر (ملاحظة)'):t('Note','ملاحظة');q('#veWhereL').textContent=sign>0?t('Where is it?','أين المبلغ؟'):t('Take it from','اسحب من');q('#vbankBox').hidden=kind==='cash';q('#vpayPick').hidden=!(sign<0&&use===1);
+   if(sign<0&&use===1&&!dirty){const it=pay[Number(q('#vePay').value)];if(it)q('#veA').value=Math.round(fxConvert(it.amount,state.currency,w.cur)*100)/100;}};
+  const bk=q('#veBank');if(bk)bk.onchange=()=>{q('#veBankNew').hidden=bk.value!=='new';};
+  q('#veA').oninput=()=>{dirty=true;};
+  m.querySelectorAll('#vtype button').forEach(b=>b.onclick=()=>{sign=Number(b.dataset.t);m.querySelectorAll('#vtype button').forEach(x=>x.classList.toggle('on',x===b));sync();});
+  m.querySelectorAll('#vkind button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;m.querySelectorAll('#vkind button').forEach(x=>x.classList.toggle('on',x===b));sync();});
+  m.querySelectorAll('#vuse button').forEach(b=>b.onclick=()=>{if(b.disabled)return;use=Number(b.dataset.u);dirty=false;m.querySelectorAll('#vuse button').forEach(x=>x.classList.toggle('on',x===b));sync();});
+  q('#vePay').onchange=()=>{dirty=false;sync();};sync();
+  q('#veSave').onclick=()=>{
+   const a=num(q('#veA').value);if(!(a>0)){q('#veA').focus();return;}
+   let acct;
+   if(kind==='cash')acct='cash';
+   else{const sel=bk?bk.value:'new';if(sel==='new'){const nm=q('#veBankNew').value.trim();if(!nm){q('#veBankNew').focus();return;}let b=w.banks.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!b){b={id:vid(),name:nm};w.banks.push(b);}acct=b.id;}else acct=Number(sel);}
+   if(sign<0){const g=vAcctGroups(w).find(x=>x.key===String(acct)),have=g?g.bal:0;if(a>have+0.005&&!confirm(`${t('This is more than the balance in','هذا أكبر من الرصيد في')} ${vAcctName(w,acct)} (${vf(have,w.cur,2)}). ${t('Continue?','متابعة؟')}`))return;}
+   let note=q('#veN').value.trim(),item=null;
+   if(sign<0&&use===1){item=pay[Number(q('#vePay').value)];if(item&&!note)note=`${item.icon} ${t('Paid','سداد')}: ${item.name}`;}
+   w.entries=w.entries||[];w.entries.push({id:vid(),date:q('#veD').value||vDate(),amount:sign*a,note,acct});
+   if(item)applyDue(item,true,true);
+   uiSet('vw:'+w.id,true);save();vBackSheet();
+  };
  });
 }
 function vGoalSheet(){
@@ -361,7 +394,7 @@ function bindVault(){
  const ga=q('#vGoldAdd');if(ga)ga.onclick=vGoldAddSheet;
  all('[data-vgdel]',b=>b.onclick=()=>{if(confirm(t('Delete this gold item?','حذف هذا الذهب؟'))){v.gold.items=v.gold.items.filter(x=>String(x.id)!==b.dataset.vgdel);save();render();}});
  const wa=q('#vWalAdd');if(wa)wa.onclick=vWalletAddSheet;const gb=q('#vGoalBring');if(gb)gb.onclick=vGoalSheet;
- all('[data-vwadd]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwadd));
+ all('[data-vwadd]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwadd,'in'));all('[data-vwout]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwout,'out'));
  all('[data-vwhist]',b=>b.onclick=()=>{uiSet('vw:'+b.dataset.vwhist,!uiGet('vw:'+b.dataset.vwhist,false));render();});
  all('[data-vwdel]',b=>b.onclick=()=>{if(confirm(t('Delete this wallet and all its entries?','حذف هذه المحفظة وكل حركاتها؟'))){v.wallets=v.wallets.filter(x=>String(x.id)!==b.dataset.vwdel);save();render();}});
  all('[data-vedel]',b=>b.onclick=()=>{const [w,e]=b.dataset.vedel.split(':'),ww=v.wallets.find(x=>String(x.id)===w);if(ww&&confirm(t('Delete this entry?','حذف هذه الحركة؟'))){ww.entries=ww.entries.filter(x=>String(x.id)!==e);save();render();}});
@@ -1306,6 +1339,8 @@ body.fab-on #app>main{padding-bottom:100px}
 .v-hist{margin-top:6px}.v-empty{text-align:center;padding:20px}
 .two-seg{margin-top:0}
 .v-ch{flex-wrap:wrap}.vault-top select{max-width:90px}
+.v-mini.out{border-color:#e2b3ad;color:#b03a2e;background:#fff6f4}.v-lbl{margin:10px 0 4px;font-weight:800;color:#14502f;font-size:13px}#vbankBox select,#vbankBox input,#vpayPick select{width:100%;margin-bottom:6px}.v-accts{margin:4px 0 8px}.v-accts .v-sum{padding:6px 0}
+#vSheet [hidden]{display:none!important}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
