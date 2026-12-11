@@ -268,16 +268,22 @@ function vGoldAddSheet(){
   q('#vgSave').onclick=()=>{const bars=num(q('#vgB').value),gr=num(q('#vgW').value);if(!(bars>0)){q('#vgB').focus();return;}if(!(gr>0)){q('#vgW').focus();return;}V().gold.items.push({id:vid(),karat:Number(q('#vgK').value),bars,grams:gr,note:q('#vgN').value.trim()});save();vBackSheet();};
  });
 }
+function vMonthGroups(w,es){
+ const loc=state.language==='ar'?'ar-u-ca-gregory-nu-latn':'en-US',g={},ord=[];
+ es.forEach(e=>{const k=String(e.date||'').slice(0,7)||'—';if(!g[k]){g[k]=[];ord.push(k);}g[k].push(e);});
+ return ord.map(k=>{const L=g[k],net=L.reduce((a,e)=>a+vn(e.amount),0);let nm=k;try{if(/^\d{4}-\d{2}$/.test(k))nm=new Date(k+'-15T12:00:00').toLocaleDateString(loc,{month:'long',year:'numeric'});}catch(_){}
+  return `<div class="v-mh"><b>📅 ${esc(nm)}</b><span class="${net<0?'neg':'pos'}">${net<0?'−':'+'}${vf(Math.abs(net),w.cur,2)}</span></div>`+L.map(e=>`<div class="v-row sm"><div><b>${esc(e.date)}</b><small>${e.acct!=null?(e.acct==='cash'?'💵 ':'🏦 ')+esc(vAcctName(w,e.acct))+(e.note?' · ':''):''}${e.note?esc(e.note):(e.acct!=null?'':'—')}</small></div><div class="v-amt ${vn(e.amount)<0?'neg':'pos'}"><b>${vn(e.amount)<0?'−':'+'}${vf(Math.abs(vn(e.amount)),w.cur,2)}</b></div><button class="v-del" data-vedel="${w.id}:${e.id}" aria-label="${t('Delete','حذف')}">✕</button></div>`).join('');}).join('');
+}
 /* ---- money ---- */
 function vMoneyBody(){
  const v=V(),ws=v.wallets;
- return `<section class="v-card"><div class="v-ch"><b>💵 ${t('My wallets','محافظي')}</b><span class="v-btns"><button class="v-mini" id="vGoalBring">🎯 ${t('Bring extra goal','جلب هدف إضافي')}</button><button class="v-mini on" id="vWalAdd">＋ ${t('New wallet','محفظة جديدة')}</button></span></div>
- <p class="hint">${t('Make a wallet for each currency, then add money to it with the date and where it came from.','أنشئ محفظة لكل عملة ثم أضف إليها المال مع التاريخ ومصدره.')}</p></section>
- ${ws.length?ws.map(w=>{const bal=walletBal(w),open=uiGet('vw:'+w.id,false),es=(w.entries||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);return `<section class="v-card"><div class="v-ch"><b>${esc(w.name||w.cur)} <small>${w.cur}</small></b><button class="v-del" data-vwdel="${w.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>
+ const wo=uiGet('vwall',false),PAL=[['#14502f','#eaf4ee'],['#9a5b13','#fdf3e3'],['#2a5ea8','#e9f1fb'],['#7a3b8f','#f4ebf8'],['#a03a55','#fbeaf0'],['#2c7a7a','#e6f4f4']];
+ return `<section class="v-card v-wh"><div class="v-whrow"><button class="v-wt" id="vWalToggle">💵 ${t('My wallets','محافظي')} (${ws.length}) <i>${wo?'▲':'▼'}</i></button><button class="v-mini on" id="vWalAdd">＋ ${t('New wallet','محفظة جديدة')}</button></div><div class="v-whrow"><button class="v-mini sm" id="vGoalBring">🎯 ${t('Bring extra goal','جلب هدف إضافي')}</button></div></section>
+ ${!wo?'':ws.length?ws.map((w,wi)=>{const bal=walletBal(w),open=uiGet('vw:'+w.id,false),es=(w.entries||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);return `<section class="v-card v-w" style="--wc:${PAL[wi%6][0]};--wb:${PAL[wi%6][1]}"><div class="v-ch"><b>${esc(w.name||w.cur)} <small>${w.cur}</small></b><button class="v-del" data-vwdel="${w.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>
  <div class="v-bal">${vf(bal,w.cur,2)}</div>${w.cur!==v.cur?`<small class="v-eq">≈ ${vf(fxConvert(bal,w.cur,v.cur),v.cur)}</small>`:''}
  ${(()=>{const gr=vAcctGroups(w);return gr.length>1||(gr.length===1&&gr[0].key!=='none')?`<div class="v-accts">${gr.map(g=>`<div class="v-sum"><span>${g.icon} ${esc(g.name)}</span><b>${vf(g.bal,w.cur,2)}</b></div>`).join('')}</div>`:'';})()}
  <div class="v-btns"><button class="v-mini on" data-vwadd="${w.id}">＋ ${t('Add money','إضافة مال')}</button><button class="v-mini out" data-vwout="${w.id}">− ${t('Withdraw','سحب')}</button><button class="v-mini" data-vwhist="${w.id}">${open?'▲':'▼'} ${t('History','السجل')} (${es.length})</button></div>
- ${open?(es.length?`<div class="v-hist">${es.map(e=>`<div class="v-row sm"><div><b>${esc(e.date)}</b><small>${e.acct!=null?(e.acct==='cash'?'💵 ':'🏦 ')+esc(vAcctName(w,e.acct))+(e.note?' · ':''):''}${e.note?esc(e.note):(e.acct!=null?'':'—')}</small></div><div class="v-amt ${vn(e.amount)<0?'neg':'pos'}"><b>${vn(e.amount)<0?'−':'+'}${vf(Math.abs(vn(e.amount)),w.cur,2)}</b></div><button class="v-del" data-vedel="${w.id}:${e.id}" aria-label="${t('Delete','حذف')}">✕</button></div>`).join('')}</div>`:`<p class="empty">${t('No entries yet.','لا توجد حركات بعد.')}</p>`):''}</section>`;}).join(''):`<p class="empty v-empty">${t('No wallets yet. Tap “New wallet” to start.','لا توجد محافظ بعد. اضغط «محفظة جديدة» للبدء.')}</p>`}
+ ${open?(es.length?`<div class="v-hist">${vMonthGroups(w,es)}</div>`:`<p class="empty">${t('No entries yet.','لا توجد حركات بعد.')}</p>`):''}</section>`;}).join(''):`<p class="empty v-empty">${t('No wallets yet. Tap “New wallet” to start.','لا توجد محافظ بعد. اضغط «محفظة جديدة» للبدء.')}</p>`}
  ${ws.length>1?`<div class="v-sum tot"><span>${t('All wallets','كل المحافظ')}</span><b>${vf(moneyTotal(),v.cur)}</b></div>`:''}`;
 }
 function vWalletAddSheet(){
@@ -379,7 +385,7 @@ function renderVault(){
  const tabs=[['gold','🪙',t('Gold','الذهب'),gT],['money','💵',t('Money','النقود'),mT],['stocks','📈',t('Stocks','الأسهم'),sT]];
  const body=v.tab==='money'?vMoneyBody():v.tab==='stocks'?vStocksBody():vGoldBody();
  document.querySelector('#app').innerHTML=`<header class="top plan-top vault-top"><button class="lang-toggle" id="vBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>🔐 ${t('My Vault','خزنتي')}</h1></div><select id="vCur" aria-label="${t('Preferred currency','العملة المفضلة')}">${vaultCurs().map(c=>`<option value="${c}" ${c===v.cur?'selected':''}>${c}</option>`).join('')}</select></header>
- <main class="vault-page"><div class="v-share"><button class="v-ic pdf" id="vShPdf" aria-label="PDF" title="PDF">📄<small>PDF</small></button><button class="v-ic xls" id="vShXls" aria-label="Excel" title="Excel">📊<small>Excel</small></button><button class="v-ic wa" id="vShWa" aria-label="WhatsApp" title="WhatsApp">${vWaSvg}<small>WhatsApp</small></button></div><section class="v-total"><small>${t('Total in vault','إجمالي الخزنة')}</small><strong>${vf(all,v.cur)}</strong><span>${t('Shown in','معروض بـ')} ${esc(vcurLabel(v.cur))}</span></section>
+ <main class="vault-page"><section class="v-total"><small>${t('Total in vault','إجمالي الخزنة')}</small><strong>${vf(all,v.cur)}</strong><span>${t('Shown in','معروض بـ')} ${esc(vcurLabel(v.cur))}</span></section><div class="v-share"><button class="v-ic pdf" id="vShPdf" aria-label="PDF" title="PDF">📄<small>PDF</small></button><button class="v-ic xls" id="vShXls" aria-label="Excel" title="Excel">📊<small>Excel</small></button><button class="v-ic wa" id="vShWa" aria-label="WhatsApp" title="WhatsApp">${vWaSvg}<small>WhatsApp</small></button></div>
  <div class="v-tabs">${tabs.map(x=>`<button class="v-tab ${v.tab===x[0]?'on':''}" data-vtab="${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${vf(x[3],v.cur)}</span></button>`).join('')}</div>${body}</main>`;
  bindVault();
 }
@@ -394,7 +400,7 @@ function bindVault(){
  all('[data-vprice]',i=>i.onchange=()=>{v.gold.manual[v.gold.market][i.dataset.vprice]=num(i.value)>0?num(i.value):'';save();render();});
  const ga=q('#vGoldAdd');if(ga)ga.onclick=vGoldAddSheet;
  all('[data-vgdel]',b=>b.onclick=()=>{if(confirm(t('Delete this gold item?','حذف هذا الذهب؟'))){v.gold.items=v.gold.items.filter(x=>String(x.id)!==b.dataset.vgdel);save();render();}});
- const wa=q('#vWalAdd');if(wa)wa.onclick=vWalletAddSheet;const gb=q('#vGoalBring');if(gb)gb.onclick=vGoalSheet;
+ const wt=q('#vWalToggle');if(wt)wt.onclick=()=>{uiSet('vwall',!uiGet('vwall',false));render();};const wa=q('#vWalAdd');if(wa)wa.onclick=vWalletAddSheet;const gb=q('#vGoalBring');if(gb)gb.onclick=vGoalSheet;
  all('[data-vwadd]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwadd,'in'));all('[data-vwout]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwout,'out'));
  all('[data-vwhist]',b=>b.onclick=()=>{uiSet('vw:'+b.dataset.vwhist,!uiGet('vw:'+b.dataset.vwhist,false));render();});
  all('[data-vwdel]',b=>b.onclick=()=>{if(confirm(t('Delete this wallet and all its entries?','حذف هذه المحفظة وكل حركاتها؟'))){v.wallets=v.wallets.filter(x=>String(x.id)!==b.dataset.vwdel);save();render();}});
@@ -1407,12 +1413,29 @@ body.fab-on #app>main{padding-bottom:100px}
 .v-sub{margin-top:8px;font-weight:800;color:#14502f;font-size:13px;opacity:.8}
 .v-bal{font-size:26px;font-weight:800;color:#14502f;margin:2px 0}.v-eq{display:block;color:#7a8a80;font-weight:700;margin-bottom:6px}
 .v-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.v-three label{font-size:12px;font-weight:800;color:#14502f}.v-three input{width:100%;margin-top:4px}
-.v-hist{margin-top:6px}.v-empty{text-align:center;padding:20px}
+.v-hist{margin-top:6px}.v-mh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px;padding:7px 12px;border-radius:12px;background:#ffffff;box-shadow:0 1px 4px #0001;font-size:13px}.v-mh b{opacity:.85}.v-mh .pos{color:#1d7a46;font-weight:800}.v-mh .neg{color:#c0392b;font-weight:800}.v-empty{text-align:center;padding:20px}
 .two-seg{margin-top:0}
 .v-ch{flex-wrap:wrap}.vault-top select{max-width:90px}
 .v-mini.out{border-color:#e2b3ad;color:#b03a2e;background:#fff6f4}.v-lbl{margin:10px 0 4px;font-weight:800;color:#14502f;font-size:13px}#vbankBox select,#vbankBox input,#vpayPick select{width:100%;margin-bottom:6px}.v-accts{margin:4px 0 8px}.v-accts .v-sum{padding:6px 0}
 #vSheet [hidden]{display:none!important}
 .v-share{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}.v-ic{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:0;color:#fff;font-weight:800;font-size:12px;box-shadow:0 2px 6px #0002}.v-ic small{font-size:11.5px}.v-ic.pdf{background:#b94a4a}.v-ic.xls{background:#2f7a3a}.v-ic.wa{background:#25a15a}.v-ic svg{display:block}
+/* vault fresh clean */
+.vault-page{background:#f4f7f5;min-height:100vh}
+.v-share{justify-content:center;margin:0 0 12px}
+.v-total{background:#fff;color:#14502f;border:0;box-shadow:0 6px 24px #14502f14;border-radius:26px}
+.v-total small,.v-total span{color:#7a8a80;opacity:1}.v-total strong{color:#14502f;font-size:38px}
+.v-tabs{background:#e6ede9;border-radius:18px;padding:4px;gap:4px}
+.v-tab{background:transparent;border:0;border-radius:14px;padding:8px 2px}.v-tab.on{background:#fff;color:#14502f;box-shadow:0 2px 8px #0002}
+.v-card{border:0;box-shadow:0 4px 18px #14502f12;border-radius:24px}
+.v-wh{text-align:center}.v-whrow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.v-whrow+.v-whrow{margin-top:8px}
+.v-wt{border:0;background:#eef3f0;color:#14502f;font-weight:800;font-size:15px;padding:9px 14px;border-radius:14px}.v-wt i{font-style:normal;font-size:11px;margin-inline-start:4px}
+.v-mini.sm{padding:5px 11px;font-size:12px;border-radius:12px;border:0;background:#eef3f0}
+.v-w{--wc:#14502f;--wb:#eaf4ee;background:var(--wb);border:1.5px solid color-mix(in srgb,var(--wc) 22%,transparent)}
+.v-w .v-ch b,.v-w .v-bal{color:var(--wc)}.v-bal{font-size:32px}
+.v-w .v-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.v-w .v-mini{width:100%;height:44px;padding:0 4px;display:flex;align-items:center;justify-content:center;border-radius:14px;font-size:14px;white-space:nowrap;border:0;background:#fff;color:var(--wc);box-shadow:0 1px 4px #0001}
+.v-w .v-mini.on{background:var(--wc);color:#fff}.v-w .v-mini.out{background:#fff;color:#c0392b}
+.v-del{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;line-height:1;font-size:17px;box-shadow:0 1px 4px #0001}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
