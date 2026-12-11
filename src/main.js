@@ -79,6 +79,11 @@ const installmentReserve=x=>isSkipped('installment',x.id)?0:installmentRaw(x);
 const installmentMonthly=()=>state.installments.reduce((a,x)=>a+installmentReserve(x),0);
 let historyFilter='all';
 const logPayment=(kind,item,dueDate,amount)=>{(state.paymentLog=state.paymentLog||[]).push({id:Date.now()+Math.random(),kind,itemId:item.id,name:item.name,dueDate,paidOn:todayISO(),amount});};
+const paidOnOf=(id,date)=>{const l=state.paymentLog||[];for(let k=l.length-1;k>=0;k--){if(String(l[k].itemId)===String(id)&&l[k].dueDate===date)return l[k].paidOn||'';}return '';};
+const dayDiff=(a,b)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(a||'')||!/^\d{4}-\d{2}-\d{2}$/.test(b||''))return 0;return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);};
+const lateTag=n=>n>0?`<em class="late">⚠ ${n} ${n===1?t('day late','يوم تأخير'):t('days late','أيام تأخير')}</em>`:'';
+const paidNote=(id,date)=>{const po=paidOnOf(id,date);return po?`<small class="paid-on">${t('Paid on','دُفع في')} ${esc(po)} ${lateTag(dayDiff(date,po))}</small>`:'';};
+const overdueNote=date=>{const n=dayDiff(date,todayISO());return n>0?`<small class="paid-on"><em class="late" style="margin:0">⚠ ${t('Overdue','متأخرة')} ${n} ${n===1?t('day','يوم'):t('days','أيام')}</em></small>`:'';};
 const unlogPayment=(kind,item,dueDate)=>{const log=state.paymentLog||[];for(let k=log.length-1;k>=0;k--){if(log[k].kind===kind&&log[k].itemId===item.id&&log[k].dueDate===dueDate){log.splice(k,1);break;}}};
 const emergencyRaw=()=>num(state.emergencyMonthly)+num(state.emergencyYearly)/12;
 const emergencyMonthly=()=>isSkipped('emergency',0)?0:emergencyRaw();
@@ -150,6 +155,10 @@ function accountTotals(){
  (state.subscriptions||[]).forEach(x=>add(x.accountId,x.name,subscriptionReserve(x),'subscription',x.id));
  add(state.emergencyAccountId,t('Emergency savings','مدخرات الطوارئ'),emergencyMonthly(),'emergency',0);
  if(!isSkipped('extra',0))(state.goals||[]).forEach(g=>add(g.accountId,g.name||t('Extra savings','ادخار إضافي'),goalRaw(g),'extra',0));
+ {const pm={};dueThisMonth().forEach(i=>{const k=i.kind+':'+i.id,o=pm[k]||(pm[k]={all:true,amt:0,name:i.name});o.all=o.all&&i.paid;o.amt+=i.amount;});
+  const seen=new Set(),holder={bill:state.bills,installment:state.installments,debt:state.debts||[],subscription:state.subscriptions||[]};
+  [...map.values(),none].forEach(e=>e.items.forEach(it=>{const k=it[2]+':'+it[3];seen.add(k);if(pm[k]&&pm[k].all)it[4]=true;}));
+  Object.keys(pm).forEach(k=>{if(seen.has(k)||!pm[k].all)return;const [kind,id]=k.split(':'),src=(holder[kind]||[]).find(x=>String(x.id)===id);if(!src)return;const e=map.get(src.accountId)||none;e.items.push([pm[k].name,pm[k].amt,kind,src.id,true]);});}
  return {rows:[...map.values()],none};
 }
 function accountTotalsPanel(){
@@ -230,11 +239,11 @@ const eyeOffSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" str
 const waSvg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.6c.2-.5.7-.4 1-.2l.9 1.7c.1.3 0 .5-.2.7l-.5.6c.6 1.2 1.6 2.1 2.8 2.7l.7-.6c.2-.2.5-.2.7-.1l1.6.9c.3.2.3.7 0 1-.7.8-1.7 1.1-2.7.7-2.4-.9-4.2-2.7-5-5-.2-.9 0-1.7.7-2.4z" fill="currentColor" stroke="none"/></svg>';
 const pdfSvg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l5 5V21a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 21z"/><path d="M14 2.5v5h5"/><path d="M9 14.5h6M9 17.5h4"/></svg>';
 const chevronSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-function scheduleRowHtml(r){return `<label class="schedule-row ${r.paid?'is-paid':''}"><span class="sch-date">${esc(r.date)}<small>${r.paid?t('Paid','تم السداد'):t('Due','مستحقة')}</small></span><b>${money(r.amount)}</b><span class="switch"><input type="checkbox" data-paid-toggle="${esc(r.date)}" ${r.paid?'checked':''} aria-label="${t('Paid','تم السداد')} ${esc(r.date)}"><i></i></span></label>`;}
+function scheduleRowHtml(r,id){return `<label class="schedule-row ${r.paid?'is-paid':''}"><span class="sch-date">${esc(r.date)}<small>${r.paid?t('Paid','تم السداد'):t('Due','مستحقة')}</small>${id==null?'':r.paid?paidNote(id,r.date):overdueNote(r.date)}</span><b>${money(r.amount)}</b><span class="switch"><input type="checkbox" data-paid-toggle="${esc(r.date)}" ${r.paid?'checked':''} aria-label="${t('Paid','تم السداد')} ${esc(r.date)}"><i></i></span></label>`;}
 function scheduleBlock(id,rows){
  if(!rows.length)return '';
  const open=expandedSchedules.has(id),next=rows.find(r=>!r.paid),shown=open?rows:[next||rows[rows.length-1]];
- return `<div class="schedule">${shown.map(scheduleRowHtml).join('')}</div>${rows.length>1?`<button class="expand-btn ${open?'open':''}" data-expand="${id}" aria-expanded="${open}" aria-label="${open?t('Hide other payments','إخفاء باقي الدفعات'):t('Show all payments','عرض كل الدفعات')}">${chevronSvg}</button>`:''}`;
+ return `<div class="schedule">${shown.map(r=>scheduleRowHtml(r,id)).join('')}</div>${rows.length>1?`<button class="expand-btn ${open?'open':''}" data-expand="${id}" aria-expanded="${open}" aria-label="${open?t('Hide other payments','إخفاء باقي الدفعات'):t('Show all payments','عرض كل الدفعات')}">${chevronSvg}</button>`:''}`;
 }
 function wireExpand(el,id){const b=el.querySelector('[data-expand]');if(b)b.onclick=()=>{if(expandedSchedules.has(id))expandedSchedules.delete(id);else expandedSchedules.add(id);const y=window.scrollY;render();window.scrollTo(0,y);};}
 function addInstallment(){const id=state.nextId++;state.installments.unshift({id,name:t('New installment','قسط جديد'),amount:0,currency:'SAR',accountId:null,months:12,firstDueDate:todayISO(),paid:{}});uiSet('fold:installments',true);uiSet('list:installments',true);editingBills.add(id);save();render();focusNew(id);}
@@ -327,7 +336,7 @@ function subEditCard(x){
 }
 function debtViewCard(d){
  const rows=debtSchedule(d),next=rows.find(r=>!r.paid),paidN=rows.filter(r=>r.paid).length,rem=rows.filter(r=>!r.paid).reduce((a,r)=>a+r.amount,0);
- return `<div class="entry bill-view debt-entry" data-id="${d.id}" data-type="debt-view"><div class="bill-view-head"><span class="bill-icon">🤝</span><div class="bill-view-title"><strong>${esc(d.name)}</strong><small>${d.who?`${t('To','إلى')} ${esc(d.who)} · `:''}${money(debtAmtApp(d))}${nativeNote(d.amount,d.currency)} · ${debtFreqLabel(Number(d.freq)||0)}${acctTag(d.accountId)}</small></div><button class="edit-pencil" data-edit="${d.id}" aria-label="${t('Edit debt','تعديل الدين')}">${pencilSvg}</button></div><div class="bill-stats"><div><small>${t('Remaining','المتبقي')}</small><b>${money(rem)}</b></div><div><small>${t('Payments','الدفعات')}</small><b>${paidN}/${rows.length}</b></div><div><small>${t('Save this month','ادخر هذا الشهر')}</small><b>${money(debtReserveAt(d,0))}</b></div></div>${next?`<div class="schedule">${scheduleRowHtml(next).replace('data-paid-toggle','data-debt-pay')}</div>`:`<div class="skip-note">✓ ${t('Fully paid','تم السداد بالكامل')}</div>`}${isSkipped('debt',d.id)?`<div class="skip-note">⏸ ${t('Skipped this month - not counted in the transfer','متخطى هذا الشهر - غير محسوب في التحويل')}</div>`:''}</div>`;
+ return `<div class="entry bill-view debt-entry" data-id="${d.id}" data-type="debt-view"><div class="bill-view-head"><span class="bill-icon">🤝</span><div class="bill-view-title"><strong>${esc(d.name)}</strong><small>${d.who?`${t('To','إلى')} ${esc(d.who)} · `:''}${money(debtAmtApp(d))}${nativeNote(d.amount,d.currency)} · ${debtFreqLabel(Number(d.freq)||0)}${acctTag(d.accountId)}</small></div><button class="edit-pencil" data-edit="${d.id}" aria-label="${t('Edit debt','تعديل الدين')}">${pencilSvg}</button></div><div class="bill-stats"><div><small>${t('Remaining','المتبقي')}</small><b>${money(rem)}</b></div><div><small>${t('Payments','الدفعات')}</small><b>${paidN}/${rows.length}</b></div><div><small>${t('Save this month','ادخر هذا الشهر')}</small><b>${money(debtReserveAt(d,0))}</b></div></div>${next?'':`<div class="skip-note">✓ ${t('Fully paid','تم السداد بالكامل')}</div>`}${(next||paidN)?`<div class="schedule">${next?scheduleRowHtml(next,d.id).replace('data-paid-toggle','data-debt-pay'):''}${rows.filter(r=>r.paid).map(r=>scheduleRowHtml(r,d.id).replace('data-paid-toggle','data-debt-pay')).join('')}</div>${paidN?`<div class="hint">↩ ${t('Paid by mistake? Turn the switch off to undo the payment.','دفعت بالخطأ؟ أوقف المفتاح لإلغاء الدفعة.')}</div>`:''}`:''}${isSkipped('debt',d.id)?`<div class="skip-note">⏸ ${t('Skipped this month - not counted in the transfer','متخطى هذا الشهر - غير محسوب في التحويل')}</div>`:''}</div>`;
 }
 function debtEditCard(d){
  const f=Number(d.freq)||0,n=debtCount(d),am=debtNative(d),setSum=d.adjust?am.reduce((a,v)=>a+v,0):num(d.amount);
@@ -761,7 +770,7 @@ function accountModalBody(key){
  if(!e)return `<div class="modal-head"><h3>🏦</h3><button class="modal-x" id="mClose">×</button></div>`;
  const name=e.account?esc(e.account.name):t('Not assigned','غير محدد');
  return `<div class="modal-head"><h3>🏦 ${name}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div><p class="hint">${monthName()} · ${t('Tap an item to see its details','اضغط على أي بند لعرض تفاصيله')}</p>
- <table class="modal-table"><thead><tr><th>${t('Item','البند')}</th><th>${t('Amount','المبلغ')}</th></tr></thead><tbody>${e.items.length?e.items.map(i=>`<tr class="tap-row" data-item="${i[2]}:${i[3]}"><td>${esc(i[0])}</td><td>${money(i[1])}<span class="row-chev">›</span></td></tr>`).join(''):`<tr><td colspan="2" class="empty">${t('Nothing to transfer','لا شيء للتحويل')}</td></tr>`}</tbody><tfoot><tr><td>${t('Total','الإجمالي')}</td><td>${money(e.total)}</td></tr></tfoot></table>
+ <table class="modal-table"><thead><tr><th>${t('Item','البند')}</th><th>${t('Amount','المبلغ')}</th></tr></thead><tbody>${e.items.length?e.items.map(i=>`<tr class="tap-row ${i[4]?'row-paid':''}" data-item="${i[2]}:${i[3]}"><td>${esc(i[0])}${i[4]?` <span class="paid-tag">✓ ${t('Paid','مدفوع')} · ${esc(monthName().split(' ')[0])}</span>`:''}</td><td>${money(i[1])}<span class="row-chev">›</span></td></tr>`).join(''):`<tr><td colspan="2" class="empty">${t('Nothing to transfer','لا شيء للتحويل')}</td></tr>`}</tbody><tfoot><tr><td>${t('Total','الإجمالي')}</td><td>${money(e.total)}</td></tr></tfoot></table>
  <button class="add wide" id="mDone">${t('Close','إغلاق')}</button>`;
 }
 function showModal(){
@@ -874,7 +883,7 @@ function itemModalBody(){
  const scheduleCard=(rowsAll)=>{
   let date=modalState.date;if(!rowsAll.find(r=>r.date===date)){const nx=rowsAll.find(r=>!r.paid)||rowsAll[rowsAll.length-1];date=nx?nx.date:'';modalState.date=date;}
   const idx=rowsAll.findIndex(r=>r.date===date),r=rowsAll[idx];if(!r)return '';
-  return `<div class="paid-card ${r.paid?'on':''}"><div class="paid-main"><b>${t('Paid','تم السداد')}</b><small>${t('Payment','الدفعة')} ${idx+1}/${rowsAll.length} · ${esc(r.date)} · ${money(r.amount)}</small></div><div class="paid-nav"><button type="button" class="pn" data-pnav="-1" ${idx<=0?'disabled':''}>‹</button><button type="button" class="pn" data-pnav="1" ${idx>=rowsAll.length-1?'disabled':''}>›</button></div>${sw(r.paid)}</div>`;
+  return `<div class="paid-card ${r.paid?'on':''}"><div class="paid-main"><b>${t('Paid','تم السداد')}</b><small>${t('Payment','الدفعة')} ${idx+1}/${rowsAll.length} · ${esc(r.date)} · ${money(r.amount)}</small>${r.paid?paidNote(modalState.id,r.date):overdueNote(r.date)}</div><div class="paid-nav"><button type="button" class="pn" data-pnav="-1" ${idx<=0?'disabled':''}>‹</button><button type="button" class="pn" data-pnav="1" ${idx>=rowsAll.length-1?'disabled':''}>›</button></div>${sw(r.paid)}</div>`;
  };
  if(kind==='bill'){
   const b=state.bills.find(x=>x.id===id);if(!b)return itemGone();
@@ -1014,6 +1023,8 @@ body.fab-on #app>main{padding-bottom:100px}
 .sp-addday{display:block;width:100%;margin-top:10px;padding:12px;border-radius:16px;border:1.5px dashed #6bb26a;background:#f1f9ea;color:#2f7a3a;font-weight:800;font-size:14.5px}
 .sp-det .sp-grid{margin-top:10px}
 .about-panel{text-align:center}.about-h{font-weight:800;color:#14502f;font-size:16px;margin-bottom:8px}.about-r{display:flex;flex-direction:column;gap:2px;margin:8px 0}.about-r small{color:#8a948e;font-size:12px}.about-r b{font-size:17px;color:#24602c}.about-r a{color:#16845f;font-weight:700;font-size:15px;text-decoration:underline}
+.paid-tag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:10px;background:#e3f4df;color:#2f7a3a;font-size:11px;font-weight:800;white-space:nowrap}.row-paid td:first-child{color:#2f7a3a}
+.paid-on{display:block;font-size:11px;color:#6b8a72;font-weight:600;margin-top:1px}.late{font-style:normal;color:#c0392b;font-weight:800;margin-inline-start:4px;white-space:nowrap}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -1413,7 +1424,7 @@ function dueCardHtml(){
  const noMonth=(state.subscriptions||[]).filter(x=>x.period==='yearly'&&!x.renewMonth&&!isSkipped('subscription',x.id)).length;
  const paidN=items.filter(i=>i.paid).length,left=items.filter(i=>!i.paid).reduce((a,i)=>a+i.amount,0);
  const gl={bill:['🧾',t('Bills','الفواتير')],installment:['💳',t('Installments','الأقساط')],debt:['🤝',t('Debts','الديون')],subscription:['📱',t('Subscriptions','الاشتراكات')]};
- const rowHtml=(i,n)=>`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${i.date?esc(i.date):i.yearly?t('Yearly','سنوي'):t('Monthly','شهري')}</small></button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`;
+ const rowHtml=(i,n)=>`<div class="due-row ${i.paid?'is-paid':''}"><span class="due-ico">${i.icon}</span><button class="due-name" data-dueopen="${n}"><b>${esc(i.name)}</b><small>${i.date?esc(i.date):i.yearly?t('Yearly','سنوي'):t('Monthly','شهري')}</small>${i.paid?paidNote(i.id,i.date||todayISO().slice(0,7)):(i.date?overdueNote(i.date):'')}</button><b class="due-amt">${money(i.amount)}</b><span class="switch"><input type="checkbox" data-duesw="${n}" ${i.paid?'checked':''} aria-label="${t('Paid','تم السداد')}"><i></i></span></div>`;
  const rows=[...new Set(items.map(i=>i.kind))].map(kind=>{const g=items.map((i,n)=>[i,n]).filter(z=>z[0].kind===kind),open=uiGet('duegrp:'+kind,false),allPaid=g.every(z=>z[0].paid),paidC=g.filter(z=>z[0].paid).length,sum=g.reduce((a,z)=>a+z[0].amount,0);
   return `<div class="due-grp g-${kind}"><div class="due-gh"><button class="due-gname" data-duetoggle="${kind}"><b>${gl[kind][0]} ${gl[kind][1]}</b><small>${paidC}/${g.length} · ${money(sum)}</small></button><span class="switch"><input type="checkbox" data-duegrp="${kind}" ${allPaid?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span><button class="due-chev ${open?'open':''}" data-duetoggle="${kind}" aria-expanded="${open}" aria-label="${t('Show details','عرض التفاصيل')}">${chevronSvg}</button></div>${open?`<div class="due-det">${g.map(z=>rowHtml(z[0],z[1])).join('')}</div>`:''}</div>`;}).join('');
  const sw=`<div class="due-allrow"><span>${t('All paid','الكل مدفوع')}</span><span class="switch"><input type="checkbox" id="dueAll" ${paidN===items.length?'checked':''} aria-label="${t('Mark all as paid','تحديد الكل كمدفوع')}"><i></i></span></div>`;
@@ -1528,7 +1539,7 @@ function bind(){
   el.querySelectorAll('[data-card-pick]').forEach(b=>b.onclick=()=>{const cid=Number(b.dataset.cardPick);item.cardId=item.cardId===cid?null:cid;const y=window.scrollY;save();render();window.scrollTo(0,y);});
   el.querySelectorAll('[data-acct-pick]').forEach(b=>b.onclick=()=>{const aid=Number(b.dataset.acctPick);item.accountId=item.accountId===aid?null:aid;const y=window.scrollY;save();render();window.scrollTo(0,y);});
  });
-document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id=Number(el.dataset.id),item=(state.debts||[]).find(x=>x.id===id);if(!item)return;el.querySelector('[data-edit]').onclick=()=>{editingBills.add(id);render()};const sw=el.querySelector('[data-debt-pay]');if(sw)sw.onchange=e=>toggleDebtPaid(item,sw.dataset.debtPay,e.target.checked);});
+document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id=Number(el.dataset.id),item=(state.debts||[]).find(x=>x.id===id);if(!item)return;el.querySelector('[data-edit]').onclick=()=>{editingBills.add(id);render()};el.querySelectorAll('[data-debt-pay]').forEach(sw=>{sw.onchange=e=>toggleDebtPaid(item,sw.dataset.debtPay,e.target.checked);});});
  document.querySelectorAll('.entry[data-type="debt"]').forEach(el=>{const id=Number(el.dataset.id),item=(state.debts||[]).find(x=>x.id===id);if(!item)return;
   const on=(sel,fn)=>{const n=el.querySelector(sel);if(n)n.onchange=fn;};
   on('.name',e=>{item.name=e.target.value;save();render()});
