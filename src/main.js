@@ -200,7 +200,7 @@ function V(){
  const v=state.vault=state.vault&&typeof state.vault==='object'?state.vault:{};
  if(!v.cur||!FX_FALLBACK[v.cur])v.cur=FX_FALLBACK[state.currency]?state.currency:'SAR';
  v.tab=v.tab||'gold';
- const g=v.gold=v.gold||{};g.market=VMK[g.market]?g.market:'SA';g.items=Array.isArray(g.items)?g.items:[];g.manual=g.manual||{};g.manual.SA=g.manual.SA||{};g.manual.EG=g.manual.EG||{};g.spot=g.spot||{usd:0,at:0};
+ const g=v.gold=v.gold||{};g.market=VMK[g.market]?g.market:'SA';g.items=Array.isArray(g.items)?g.items:[];g.sold=Array.isArray(g.sold)?g.sold:[];g.manual=g.manual||{};g.manual.SA=g.manual.SA||{};g.manual.EG=g.manual.EG||{};g.spot=g.spot||{usd:0,at:0};
  v.wallets=Array.isArray(v.wallets)?v.wallets:[];v.stocks=Array.isArray(v.stocks)?v.stocks:[];v.nid=v.nid||1;
  return v;
 }
@@ -251,21 +251,48 @@ function vGoldBody(){
  <div class="v-prices">${VKARATS.map(k=>{const man=num(g.manual[mk][k]),auto=goldAuto(mk,k);return `<label><span>${k}K <small>${t('per gram','للجرام')} (${mc})</small></span><input type="number" inputmode="decimal" min="0" step="any" data-vprice="${k}" value="${man>0?man:''}" placeholder="${auto>0?auto.toFixed(0):'—'}"></label>`;}).join('')}</div>
  <p class="hint">${upd}<br>${t('The price is the world gold price converted to the market currency. Jewellers in each country add their own margin, so type your jeweller’s price per gram to override it (clear the box to go back to the automatic price).','السعر هو سعر الذهب العالمي محوّلًا لعملة السوق. التجار في كل بلد يضيفون هامشهم، فاكتب سعر الجرام عند تاجرك لتعتمده (امسح الخانة للعودة للسعر التلقائي).')}</p></section>
  <section class="v-card"><div class="v-ch"><b>${t('My gold','ذهبي')}</b><button class="v-mini on" id="vGoldAdd">＋ ${t('Add gold','إضافة ذهب')}</button></div>
- ${items.length?items.map(it=>`<div class="v-row"><div><b>${it.karat}K · ${num(it.bars)} ${num(it.bars)===1?t('bar','سبيكة'):t('bars','سبائك')} × ${num(it.grams)} g</b><small>${Number(goldGrams(it)).toLocaleString('en-US',{maximumFractionDigits:2})} g${it.note?' · '+esc(it.note):''}</small></div><div class="v-amt"><b>${vf(goldItemVal(it,mk),mc)}</b><small>≈ ${vf(fxConvert(goldItemVal(it,mk),mc,v.cur),v.cur)}</small></div><button class="v-del" data-vgdel="${it.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>`).join(''):`<p class="empty">${t('No gold added yet.','لم تضف ذهبًا بعد.')}</p>`}
+ ${items.length?items.map(it=>`<div class="v-row"><div><b>${it.karat}K · ${num(it.bars)} ${num(it.bars)===1?t('bar','سبيكة'):t('bars','سبائك')} × ${num(it.grams)} g</b><small>${Number(goldGrams(it)).toLocaleString('en-US',{maximumFractionDigits:2})} g${it.note?' · '+esc(it.note):''}</small></div><div class="v-amt"><b>${vf(goldItemVal(it,mk),mc)}</b><small>≈ ${vf(fxConvert(goldItemVal(it,mk),mc,v.cur),v.cur)}</small></div><button class="v-sell" data-vgsell="${it.id}" aria-label="${t('Sell','بيع')}"><i>💰</i><small>${t('Sell','بيع')}</small></button><button class="v-del" data-vgdel="${it.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>`).join(''):`<p class="empty">${t('No gold added yet.','لم تضف ذهبًا بعد.')}</p>`}
  ${items.length?`<div class="v-sum"><span>${t('Total weight','إجمالي الوزن')}</span><b>${Number(totalG).toLocaleString('en-US',{maximumFractionDigits:2})} g</b></div>
  <div class="v-sub">${t('Worth today','قيمته اليوم')}</div>
  ${Object.keys(VMK).map(k=>`<div class="v-sum ${k===mk?'sel':''}"><span>${VMK[k].flag} ${t(VMK[k].en,VMK[k].ar)}</span><b>${vf(goldValMk(k),VMK[k].cur)}</b></div>`).join('')}
- <div class="v-sum tot"><span>${t('Counted in the total','المحسوب في الإجمالي')} (${VMK[mk].flag})</span><b>${vf(goldTotal(),v.cur)}</b></div>`:''}</section>`;
+ <div class="v-sum tot"><span>${t('Counted in the total','المحسوب في الإجمالي')} (${VMK[mk].flag})</span><b>${vf(goldTotal(),v.cur)}</b></div>`:''}</section>${vSoldCard()}`;
+}
+const vMonthLbl=k=>{let nm=k;try{if(/^\d{4}-\d{2}$/.test(k))nm=new Date(k+'-15T12:00:00').toLocaleDateString(state.language==='ar'?'ar-u-ca-gregory-nu-latn':'en-US',{month:'long',year:'numeric'});}catch(_){}return nm;};
+function vSoldCard(){
+ const v=V(),L=v.gold.sold.slice().sort((a,b)=>String(b.soldDate).localeCompare(String(a.soldDate))||b.id-a.id);if(!L.length)return '';
+ const open=uiGet('vgsold',false);let body='';
+ if(open){const g={},ord=[];L.forEach(e=>{const k=String(e.soldDate||'').slice(0,7)||'—';if(!g[k]){g[k]=[];ord.push(k);}g[k].push(e);});
+  body=ord.map(k=>{const A=g[k],pl=A.reduce((a,e)=>a+(e.buyPpg>0?(e.sellPpg-e.buyPpg)*goldGrams(e):0),0),tot=A.reduce((a,e)=>a+goldGrams(e)*e.sellPpg,0);
+   return `<div class="v-mh"><b>📅 ${esc(vMonthLbl(k))}</b><span class="pos">${vf(tot,A[0].cur)}</span></div>`+A.map(e=>{const gr=goldGrams(e),sale=gr*e.sellPpg,p=e.buyPpg>0?(e.sellPpg-e.buyPpg)*gr:null;
+    return `<div class="v-row sm"><div><b>${e.karat}K · ${num(e.bars)} ${num(e.bars)===1?t('bar','سبيكة'):t('bars','سبائك')} × ${num(e.grams)} g</b><small>${e.buyPpg>0?`${t('Got','حصلت')} ${esc(e.addedDate||'')} @ ${vf(e.buyPpg,e.cur,2)}/g<br>`:''}${t('Sold','بعت')} ${esc(e.soldDate)} @ ${vf(e.sellPpg,e.cur,2)}/g${e.note?' · '+esc(e.note):''}</small></div><div class="v-amt ${p==null?'':p<0?'neg':'pos'}"><b>${vf(sale,e.cur,2)}</b>${p==null?'':`<small>${p<0?'−':'+'}${vf(Math.abs(p),e.cur,2)}</small>`}</div><button class="v-del" data-vgsdel="${e.id}" aria-label="${t('Delete','حذف')}">✕</button></div>`;}).join('');}).join('');}
+ return `<section class="v-card"><div class="v-ch"><b>📜 ${t('Sold gold history','سجل الذهب المباع')} (${L.length})</b><button class="v-mini" id="vSoldTog">${open?'▲':'▼'}</button></div>${body}</section>`;
+}
+function vGoldSellSheet(id){
+ const v=V(),it=v.gold.items.find(x=>String(x.id)===String(id));if(!it)return;
+ const mk=it.mk&&VMK[it.mk]?it.mk:v.gold.market,cur=VMK[mk].cur,k=Number(it.karat),now=goldPrice(mk,k),has=num(it.ppg)>0;
+ openVSheet(`${vsHead('💰',t('Sell gold','بيع الذهب'))}
+ <p class="hint"><b>${k}K · ${num(it.bars)} × ${num(it.grams)} g</b>${it.date?` · ${t('got on','حصلت عليه في')} ${esc(it.date)}`:''}${has?` · ${t('price then','سعره وقتها')} ${vf(it.ppg,cur,2)}/g`:''}</p>
+ <div class="two"><label>${t('Bars to sell','عدد السبائك للبيع')}<input id="vsB" type="number" inputmode="decimal" min="0" step="any" value="${num(it.bars)}"></label><label>${t('Sale date','تاريخ البيع')}<input id="vsD" type="date" value="${todayISO()}"></label></div>
+ <div class="two"><label>${t('Selling price per gram','سعر بيع الجرام')} (${cur})<input id="vsP" type="number" inputmode="decimal" min="0" step="any" value="${now>0?Number(now.toFixed(2)):''}"></label><label>${t('Price per gram when you got it','سعر الجرام وقت الحصول')}<input id="vsO" type="number" inputmode="decimal" min="0" step="any" value="${has?Number(num(it.ppg).toFixed(2)):''}" placeholder="${t('optional','اختياري')}"></label></div>
+ <p class="hint" id="vsPrev"></p><button class="primary wide" id="vsSave">${t('Confirm sale','تأكيد البيع')}</button>`,m=>{
+  const q=s=>m.querySelector(s),prev=()=>{const b=Math.min(num(q('#vsB').value),num(it.bars)),gr=b*num(it.grams),sp=num(q('#vsP').value),bp=num(q('#vsO').value);let tx=gr>0&&sp>0?`${t('You receive','تستلم')} ${vf(gr*sp,cur,2)}`:'';if(tx&&bp>0){const pl=(sp-bp)*gr;tx+=` · ${pl<0?t('Loss','خسارة'):t('Profit','ربح')} ${vf(Math.abs(pl),cur,2)}`;}q('#vsPrev').textContent=tx;};
+  ['#vsB','#vsP','#vsO'].forEach(s=>q(s).oninput=prev);prev();
+  q('#vsSave').onclick=()=>{const b=Math.min(num(q('#vsB').value),num(it.bars)),sp=num(q('#vsP').value);if(!(b>0)){q('#vsB').focus();return;}if(!(sp>0)){q('#vsP').focus();return;}
+   const bp=num(q('#vsO').value);v.gold.sold.push({id:vid(),karat:k,bars:b,grams:num(it.grams),note:it.note||'',mk,cur,addedDate:it.date||'',buyPpg:bp,soldDate:q('#vsD').value||todayISO(),sellPpg:sp});
+   if(b>=num(it.bars)-1e-9)v.gold.items=v.gold.items.filter(x=>x!==it);else it.bars=num(it.bars)-b;
+   save();vBackSheet();};
+ });
 }
 function vGoldAddSheet(){
  openVSheet(`${vsHead('🪙',t('Add gold','إضافة ذهب'))}
  <div class="two"><label>${t('Karat','العيار')}<select id="vgK">${VKARATS.map(k=>`<option value="${k}" ${k===21?'selected':''}>${k}K</option>`).join('')}</select></label><label>${t('Number of bars','عدد السبائك')}<input id="vgB" type="number" inputmode="decimal" min="0" step="any" value="1"></label></div>
  <label>${t('Weight of each bar (grams)','وزن السبيكة الواحدة (جرام)')}<input id="vgW" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10"></label>
+ <div class="two"><label>${t('Date you got it','تاريخ الحصول عليه')}<input id="vgD" type="date" value="${todayISO()}"></label><label>${t('Price per gram then','سعر الجرام وقتها')} (${VMK[V().gold.market].cur})<input id="vgP" type="number" inputmode="decimal" min="0" step="any" placeholder="${t('today’s price','سعر اليوم')}"></label></div>
  <label>${t('Note (optional)','ملاحظة (اختياري)')}<input id="vgN" type="text" maxlength="40" placeholder="${t('e.g. Wedding gift','مثال: هدية الزفاف')}"></label>
  <p class="hint" id="vgPrev"></p><button class="primary wide" id="vgSave">${t('Save','حفظ')}</button>`,m=>{
   const q=s=>m.querySelector(s),mk=V().gold.market,prev=()=>{const k=Number(q('#vgK').value),gr=num(q('#vgB').value)*num(q('#vgW').value);q('#vgPrev').textContent=gr>0?`${gr.toLocaleString('en-US',{maximumFractionDigits:2})} g ≈ ${vf(gr*goldPrice(mk,k),VMK[mk].cur)}`:'';};
   ['#vgK','#vgB','#vgW'].forEach(s=>q(s).oninput=prev);q('#vgK').onchange=prev;
-  q('#vgSave').onclick=()=>{const bars=num(q('#vgB').value),gr=num(q('#vgW').value);if(!(bars>0)){q('#vgB').focus();return;}if(!(gr>0)){q('#vgW').focus();return;}V().gold.items.push({id:vid(),karat:Number(q('#vgK').value),bars,grams:gr,note:q('#vgN').value.trim()});save();vBackSheet();};
+  q('#vgSave').onclick=()=>{const bars=num(q('#vgB').value),gr=num(q('#vgW').value);if(!(bars>0)){q('#vgB').focus();return;}if(!(gr>0)){q('#vgW').focus();return;}{const k=Number(q('#vgK').value),pp=num(q('#vgP').value)||goldPrice(mk,k);V().gold.items.push({id:vid(),karat:k,bars,grams:gr,note:q('#vgN').value.trim(),date:q('#vgD').value||todayISO(),mk,ppg:pp});}save();vBackSheet();};
  });
 }
 function vMonthGroups(w,es){
@@ -399,6 +426,9 @@ function bindVault(){
  all('[data-vmk]',b=>b.onclick=()=>{v.gold.market=b.dataset.vmk;save();render();});
  all('[data-vprice]',i=>i.onchange=()=>{v.gold.manual[v.gold.market][i.dataset.vprice]=num(i.value)>0?num(i.value):'';save();render();});
  const ga=q('#vGoldAdd');if(ga)ga.onclick=vGoldAddSheet;
+ all('[data-vgsell]',b=>b.onclick=()=>vGoldSellSheet(b.dataset.vgsell));
+ {const st=q('#vSoldTog');if(st)st.onclick=()=>{uiSet('vgsold',!uiGet('vgsold',false));render();};}
+ all('[data-vgsdel]',b=>b.onclick=()=>{if(confirm(t('Delete this record?','حذف هذا السجل؟'))){v.gold.sold=v.gold.sold.filter(x=>String(x.id)!==b.dataset.vgsdel);save();render();}});
  all('[data-vgdel]',b=>b.onclick=()=>{if(confirm(t('Delete this gold item?','حذف هذا الذهب؟'))){v.gold.items=v.gold.items.filter(x=>String(x.id)!==b.dataset.vgdel);save();render();}});
  const wt=q('#vWalToggle');if(wt)wt.onclick=()=>{uiSet('vwall',!uiGet('vwall',false));render();};const wa=q('#vWalAdd');if(wa)wa.onclick=vWalletAddSheet;const gb=q('#vGoalBring');if(gb)gb.onclick=vGoalSheet;
  all('[data-vwadd]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwadd,'in'));all('[data-vwout]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwout,'out'));
@@ -1461,6 +1491,7 @@ body.fab-on #app>main{padding-bottom:100px}
 .svc-tree{width:52px;height:100px;background-repeat:no-repeat;background-position:left bottom;background-size:contain;flex:none}
 .svc-logo{width:158px;aspect-ratio:520/356;background-repeat:no-repeat;background-position:center;background-size:100% 100%}
 .svc-ar{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:10px;color:#14502f}.svc-ar b{font-size:34px;line-height:1.1}.svc-ar i{font-style:normal;font-weight:800;letter-spacing:3px;font-size:13px}.svc-ar span{margin-top:4px;padding:3px 18px;border-radius:8px;background:#14502f;color:#f6e7b0;font-weight:800;font-size:14px}
+.v-sell{border:0;background:#e6f5da;color:#2f7a3a;border-radius:12px;min-width:46px;height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0 6px;box-shadow:0 1px 4px #0001}.v-sell i{font-style:normal;font-size:16px}.v-sell small{font-size:10.5px;font-weight:800;color:#2f7a3a}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
