@@ -14,7 +14,7 @@ const localISO = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).
 const todayISO = () => localISO();
 const addMonths = (iso, months) => { const d = new Date(`${iso}T12:00:00`); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+months); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return localISO(d); };
 const DEFAULT_GOOGLE_CLIENT_ID='537060919598-soihb0tcl53ofrr8rl38uq597rnuqrba.apps.googleusercontent.com';
-const defaults = { roundTen:true,hideAmounts:false,salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,goals:[],balances:{bills:0,installments:0,emergency:0,extra:0},history:[],paymentLog:[],skips:{},accounts:[],extraIncome:[],subscriptions:[],debts:[],cards:[],fx:{rates:{},updatedAt:0,source:''},emergencyAccountId:null,extraAccountId:null,nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
+const defaults = { roundTen:true,hideAmounts:false,salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,userName:'',goals:[],balances:{bills:0,installments:0,emergency:0,extra:0},history:[],paymentLog:[],skips:{},accounts:[],extraIncome:[],subscriptions:[],debts:[],cards:[],fx:{rates:{},updatedAt:0,source:''},emergencyAccountId:null,extraAccountId:null,nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
 const categories = {home:'🏠',car:'🚗',school:'🎓',utilities:'💡',insurance:'🛡️',subscription:'📱',health:'🩺',other:'📄'};
 function migrate(raw={}) {
  const s={...structuredClone(defaults),...raw}; s.balances={...defaults.balances,...(raw.balances||{})}; if(!String(s.googleDriveClientId||'').trim())s.googleDriveClientId=DEFAULT_GOOGLE_CLIENT_ID;
@@ -28,6 +28,7 @@ function migrate(raw={}) {
  s.subscriptions=(Array.isArray(raw.subscriptions)?raw.subscriptions:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Subscription',amount:Number(x.amount)||0,currency:x.currency||'SAR',period:x.period==='yearly'?'yearly':'monthly',renewMonth:Math.min(12,Math.max(0,Math.floor(Number(x.renewMonth)||0))),category:x.category||'other',cardId:x.cardId??null,accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
  s.debts=(Array.isArray(raw.debts)?raw.debts:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Debt',who:x.who||'',amount:Number(x.amount)||0,currency:x.currency||'SAR',freq:Number.isFinite(Number(x.freq))?Math.max(0,Math.floor(Number(x.freq))):1,count:Math.max(1,Math.floor(Number(x.count)||1)),over:Math.max(0,Math.floor(Number(x.over)||((Number(x.freq)||0)*(Math.floor(Number(x.count))||0)))),adjust:!!x.adjust,amts:(x.amts&&typeof x.amts==='object')?x.amts:{},firstDueDate:x.firstDueDate||todayISO(),accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
  s.goals=(Array.isArray(raw.goals)?raw.goals:((Number(raw.extraMonthly)||Number(raw.extraYearly))?[{id:'g0',name:'',monthly:Number(raw.extraMonthly)||0,yearly:Number(raw.extraYearly)||0,accountId:raw.extraAccountId??null}]:[])).filter(g=>g&&g.id!==undefined).map(g=>({id:g.id,name:String(g.name||''),monthly:Number(g.monthly)||0,yearly:Number(g.yearly)||0,accountId:g.accountId??null}));
+ s.userName=String(raw.userName||'').slice(0,40);
  s.fx={rates:{...((raw.fx&&raw.fx.rates)||{})},updatedAt:Number(raw.fx&&raw.fx.updatedAt)||0,source:String((raw.fx&&raw.fx.source)||'')};
  s.history=(Array.isArray(s.history)?s.history:[]).map((h,i)=>({...h,id:h.id??Date.now()+i}));
  s.nextId=Math.max(Number(s.nextId)||1,...s.bills.map(x=>Number(x.id)+1),...s.installments.map(x=>Number(x.id)+1),...s.accounts.map(x=>Number(x.id)+1),...s.subscriptions.map(x=>Number(x.id)+1),...s.debts.map(x=>Number(x.id)+1),...s.cards.map(x=>Number(x.id)+1),...s.extraIncome.map(x=>Number(x.id)+1),...s.goals.map(x=>Number(x.id)+1||0)); return s;
@@ -187,6 +188,7 @@ function render(){
  document.querySelector('#app').innerHTML=`
  <header class="top main-top"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center">${ar?`<div class="ar-title">بستان</div><div class="ar-en">BOSTAN</div><div class="orn"><i></i><b></b><i></i></div><div class="ar-banner">مدير الأموال</div>`:`<div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div>`}<p>${t('Small steps today, big changes tomorrow.','خطوات صغيرة اليوم، تغيير كبير غدًا')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
  <main>
+  ${greetHtml()}
   <section class="hero"><div class="eyebrow">${ar?`تحويل شهر ${monthName()}`:`${monthName().toUpperCase()} TRANSFER`}</div><div class="hero-amount">${money(total)}</div><p>${t('Transfer this amount to your separate account every payday.','حوّل هذا المبلغ إلى حسابك المنفصل في يوم الراتب.')}</p><div class="hero-actions"><button class="primary" id="recordTransfer">${t('Record transfer','تسجيل التحويل')}</button><label class="date-pick" aria-label="${t('Transfer date','تاريخ التحويل')}"><span>📅</span><input type="date" id="transferDate" value="${esc(transferDateValue)}"></label></div>${heroSyncHtml()}</section>
   <section class="sum-card" id="openIncome" role="button" tabindex="0"><button class="eye-btn" id="toggleHide" aria-label="${state.hideAmounts?t('Show amounts','إظهار المبالغ'):t('Hide amounts','إخفاء المبالغ')}">${state.hideAmounts?eyeOffSvg:eyeSvg}</button><span class="sc-k">${t('Available to spend','المتاح للصرف')}</span><strong class="sc-big ${spendable()<0?'negative':'positive'}">${moneyH(spendable())}</strong><small class="sc-s">${t('After all allocations','بعد جميع المخصصات')}</small><div class="sc-row"><span>${t('Monthly salary','الراتب الشهري')} <i class="metric-pen">${pencilSvg}</i></span><b>${moneyH(state.salary)}</b></div><small class="sc-s">${extraIncomeTotal()>0?`＋ ${moneyH(extraIncomeTotal())} ${t('extra this month','إضافي هذا الشهر')}`:t('Tap to edit or add extra income','اضغط للتعديل أو إضافة دخل إضافي')}</small></section>
   ${spendable()<0?`<div class="warning">${t('Your planned allocations are higher than your salary. Reduce savings or commitments.','المخصصات أعلى من الراتب. قلّل الادخار أو الالتزامات.')}</div>`:''}
@@ -430,9 +432,18 @@ function renderSection(){
  qs('#secBack').onclick=()=>{try{history.back()}catch{sectionOpen=null;render();}};
  bind();
 }
+let greetEdit=false;
+function greetParts(){const h=new Date().getHours(),ar=state.language==='ar';let g,ic;if(h>=5&&h<12){g=t('Good morning','صباح الخير');ic='🌅';}else if(h>=12&&h<17){g=t('Good afternoon','طاب يومك');ic='☀️';}else if(h>=17&&h<21){g=t('Good evening','مساء الخير');ic='🌇';}else{g=t('Good night','ليلة سعيدة');ic='🌙';}return {g,ic};}
+function greetHtml(){const {g,ic}=greetParts(),n=(state.userName||'').trim();
+ if(greetEdit)return `<section class="greet editing"><input id="greetInput" type="text" maxlength="40" value="${esc(n)}" placeholder="${t('Your name','اسمك')}"><button class="primary" id="greetSave">${t('Save','حفظ')}</button></section>`;
+ return `<section class="greet" id="greetCard" role="button" tabindex="0"><span class="greet-ic">${ic}</span><div class="greet-txt"><small>${g}</small><b>${n?esc(n):t('Tap to add your name','اضغط لإضافة اسمك')}</b></div></section>`;}
+function bindGreet(){const c=document.querySelector('#greetCard');if(c)c.onclick=()=>{greetEdit=true;render();const i=document.querySelector('#greetInput');if(i)i.focus();};
+ const sv=document.querySelector('#greetSave');if(sv){const done=()=>{state.userName=(document.querySelector('#greetInput').value||'').trim().slice(0,40);greetEdit=false;save();render();};sv.onclick=done;document.querySelector('#greetInput').onkeydown=e=>{if(e.key==='Enter')done();};}}
+function namePanel(){return foldPanel('uname','👤',t('Your name','اسمك'),esc(state.userName||'—'),`<label>${t('Name shown in greeting, PDF and WhatsApp','الاسم في التحية وملف PDF والواتساب')}<input id="userNameInput" type="text" maxlength="40" value="${esc(state.userName||'')}"></label>`);}
 function renderSettings(){
  const ar=state.language==='ar';document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
- document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${roundPanel()}${reminderPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}</main>`;
+ document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${namePanel()}${roundPanel()}${reminderPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}</main>`;
+ {const ni=qs('#userNameInput');ni.onchange=()=>{state.userName=ni.value.trim().slice(0,40);save();};}
  qs('#setBack').onclick=()=>{try{history.back()}catch{settingsOpen=false;render();}};
  bind();
 }
@@ -645,6 +656,13 @@ html,body{overflow-x:hidden;max-width:100%}
 .main-top .top-tools .lang-toggle{padding:0 12px!important}
 .main-top .top-tools select{padding:0 10px!important;min-width:64px}
 .main-top+main{padding-top:44px}
+.greet{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px auto 14px;padding:10px 18px;border-radius:18px;background:#fffdf5;border:1.5px solid #e6dcb2;width:fit-content;max-width:100%;cursor:pointer}
+.greet-ic{font-size:30px}
+.greet-txt{display:flex;flex-direction:column;align-items:flex-start}
+.greet-txt small{font-size:13px;color:#8a7a3a;font-weight:600;letter-spacing:.3px}
+.greet-txt b{font-size:21px;color:#0f4a2f;font-weight:800;line-height:1.2}
+.greet.editing{gap:8px;cursor:default;width:auto}
+.greet.editing input{flex:1;min-width:0}
 .goal-card{border:1.5px solid #e6dcb2;border-radius:16px;padding:12px;margin:10px 0;background:#fffdf5}
 .goal-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .goal-name{flex:1;font-weight:700}
@@ -955,7 +973,7 @@ function bind(){
  document.querySelectorAll('[data-remove-account]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.removeAccount),a=state.accounts.find(x=>x.id===id);if(!a)return;if(!confirm(`${t('Remove this account?','حذف هذا الحساب؟')} ${a.name}`))return;state.accounts=state.accounts.filter(x=>x.id!==id);state.bills.forEach(x=>{if(x.accountId===id)x.accountId=null});state.installments.forEach(x=>{if(x.accountId===id)x.accountId=null});state.subscriptions.forEach(x=>{if(x.accountId===id)x.accountId=null});if(state.emergencyAccountId===id)state.emergencyAccountId=null;if(state.extraAccountId===id)state.extraAccountId=null;save();render();});
 
  qs('#openPlan').onclick=()=>{planScroll=window.scrollY;planOpen=true;try{history.pushState({l:'p'},'')}catch{}render();window.scrollTo(0,0);};
- qs('#addSub').onclick=addSubscription;{const ad=qs('#addDebt');if(ad)ad.onclick=()=>{modalState={type:'addform',kind:'debt',draft:newDraft('debt')};showModal();};}qs('#refreshFx').onclick=()=>refreshFx(true);
+ bindGreet();qs('#addSub').onclick=addSubscription;{const ad=qs('#addDebt');if(ad)ad.onclick=()=>{modalState={type:'addform',kind:'debt',draft:newDraft('debt')};showModal();};}qs('#refreshFx').onclick=()=>refreshFx(true);
  const addCard=()=>{const inp=qs('#newCardName'),name=(inp.value||'').trim();if(!name)return;state.cards.push({id:state.nextId++,name});uiSet('fold:subs',true);save();render();};
  qs('#addCard').onclick=addCard;qs('#newCardName').onkeydown=e=>{if(e.key==='Enter')addCard();};
  document.querySelectorAll('.card-name').forEach(inp=>inp.onchange=e=>{const c=state.cards.find(x=>x.id===Number(inp.dataset.card));if(c){c.name=(e.target.value||'').trim()||c.name;save();render();}});
@@ -1015,7 +1033,7 @@ function toggleInstallmentPaid(x,date,checked,quiet){const row=installmentSchedu
  if(quiet)return;const y=window.scrollY;save();render();window.scrollTo(0,y);}
 function record(){const date=transferDateValue||todayISO(),monthKey=date.slice(0,7);if(state.history.some(h=>h.monthKey===monthKey)){alert(t('A monthly transfer has already been recorded for this calendar month.','تم تسجيل تحويل هذا الشهر بالفعل.'));return;}if(spendable()<0){alert(t('Your allocations exceed your salary. Adjust them before recording a transfer.','المخصصات أعلى من الراتب. عدّلها قبل تسجيل التحويل.'));return;}const reserves=state.bills.map(b=>billReserve(b)),total=totalTransfer(),allocation={bills:reserves.reduce((a,x)=>a+x,0),installments:installmentMonthly(),subscriptions:subscriptionMonthly(),emergency:emergencyMonthly(),extra:extraMonthly()};state.bills.forEach((b,i)=>{b.balance=num(b.balance)+reserves[i];b.lastRecordedMonth=monthKey;b.lastRecordedAmount=reserves[i];});state.balances.bills+=allocation.bills;state.balances.installments+=allocation.installments;state.balances.emergency+=allocation.emergency;state.balances.extra+=allocation.extra;state.history.push({id:Date.now(),date,monthKey,total,allocation});transferDateValue=todayISO();save();render();alert(t('Monthly transfer recorded.','تم تسجيل التحويل الشهري.'));}
 function monthlyMessage(){return withReveal(monthlyMessageRaw);}
-function monthlyMessageRaw(){const lines=[t('MY MONTHLY MONEY PLAN','خطة مصروفاتي الشهرية'),`${t('Salary','الراتب')}: ${money(state.salary)}`,`${t('Bills','الفواتير')} (${state.bills.length}):`];state.bills.forEach(b=>lines.push(`• ${categories[b.category]||'📄'} ${b.name}: ${money(billReserve(b))} ${t('per month','شهريًا')} (${frequencyLabel(b.frequencyMonths)})`));lines.push(`${t('Installments','الأقساط')}: ${money(installmentMonthly())}`,`${t('Subscriptions','الاشتراكات')}: ${money(subscriptionMonthly())}`,`${t('Debts','الديون')}: ${money(debtMonthly())}`,`${t('Emergency fund','صندوق الطوارئ')}: ${money(emergencyMonthly())}`,`${t('Extra savings','الادخار الإضافي')}: ${money(extraMonthly())}`,`${t('TOTAL TO TRANSFER','إجمالي التحويل')}: ${money(totalTransfer())}`,`${t('Available to spend','المتاح للصرف')}: ${money(spendable())}`);const at=accountTotals();if(state.accounts.length){lines.push('',t('TRANSFER TO EACH ACCOUNT','التحويل لكل حساب')+':');at.rows.concat(at.none.total>0?[at.none]:[]).forEach(e=>{if(e.total>0)lines.push(`• ${e.account?e.account.name:t('Not assigned','غير محدد')}: ${money(e.total)}`)});}return lines.join('\n');}
+function monthlyMessageRaw(){const lines=[t('MY MONTHLY MONEY PLAN','خطة مصروفاتي الشهرية')].concat(state.userName?[`👤 ${state.userName}`]:[]).concat([`${t('Salary','الراتب')}: ${money(state.salary)}`,`${t('Bills','الفواتير')} (${state.bills.length}):`]);state.bills.forEach(b=>lines.push(`• ${categories[b.category]||'📄'} ${b.name}: ${money(billReserve(b))} ${t('per month','شهريًا')} (${frequencyLabel(b.frequencyMonths)})`));lines.push(`${t('Installments','الأقساط')}: ${money(installmentMonthly())}`,`${t('Subscriptions','الاشتراكات')}: ${money(subscriptionMonthly())}`,`${t('Debts','الديون')}: ${money(debtMonthly())}`,`${t('Emergency fund','صندوق الطوارئ')}: ${money(emergencyMonthly())}`,`${t('Extra savings','الادخار الإضافي')}: ${money(extraMonthly())}`,`${t('TOTAL TO TRANSFER','إجمالي التحويل')}: ${money(totalTransfer())}`,`${t('Available to spend','المتاح للصرف')}: ${money(spendable())}`);const at=accountTotals();if(state.accounts.length){lines.push('',t('TRANSFER TO EACH ACCOUNT','التحويل لكل حساب')+':');at.rows.concat(at.none.total>0?[at.none]:[]).forEach(e=>{if(e.total>0)lines.push(`• ${e.account?e.account.name:t('Not assigned','غير محدد')}: ${money(e.total)}`)});}return lines.join('\n');}
 function buildPlanPages(){
  const ar=state.language==='ar',W=1240,H=1754,M=80,pages=[],fam='"IBM Plex Sans Arabic",Inter,"Noto Sans Arabic",Arial,sans-serif';
  let c,x,y;
@@ -1025,7 +1043,7 @@ function buildPlanPages(){
  const row=(l,v,o={})=>{if(y>H-M-70)newPage();txt(l,L,aL,o.size||32,o.weight||400,o.color||'#12402a',W-2*M-380);txt(v,R,aR,o.size||32,o.weight||600,o.vcolor||'#12402a');x.strokeStyle='#ecebe1';x.lineWidth=2;x.beginPath();x.moveTo(M,y+20);x.lineTo(W-M,y+20);x.stroke();y+=o.h||58;};
  const head=(s,v,color)=>{if(y>H-M-190)newPage();y+=26;txt(s,L,aL,38,700,color,W-2*M-380);txt(v,R,aR,34,700,color);y+=18;x.fillStyle=color;x.fillRect(M,y,W-2*M,6);y+=56;};
  newPage();
- x.fillStyle='#0f4a2f';x.fillRect(0,0,W,230);y=100;txt('Bostan Orchard',L,aL,64,700,'#f3e6b0');y=170;txt(monthName(),L,aL,36,400,'#e6c96a');y=300;
+ x.fillStyle='#0f4a2f';x.fillRect(0,0,W,230);y=100;txt('Bostan Orchard',L,aL,64,700,'#f3e6b0');y=170;txt(monthName()+(state.userName?'  ·  '+state.userName:''),L,aL,36,400,'#e6c96a');y=300;
  row(t('Total to transfer','إجمالي المبلغ للتحويل'),money(totalTransfer()),{size:44,weight:700,vcolor:'#16845f',h:84});
  row(t('Monthly salary','الراتب الشهري'),money(state.salary));row(t('Available to spend','المتاح للصرف'),money(spendable()));
  y+=10;head(t('Breakdown','التفاصيل'),'','#0f4a2f');
@@ -1182,6 +1200,7 @@ async function exportExcelRaw(){
   const sheet=(name,rows,widths)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));Object.keys(ws).forEach(a=>{if(a[0]!=='!'&&ws[a]&&ws[a].t==='n'){ws[a].v=rnd(ws[a].v);ws[a].z='#,##0';}});XLSX.utils.book_append_sheet(wb,ws,name);};
   sheet(t('Summary','الملخص'),[
    [t('Bostan Orchard','بستان'),''],
+   ...(state.userName?[[t('Name','الاسم'),state.userName]]:[]),
    [t('Export date','تاريخ التصدير'),todayISO()],
    [`${t('Monthly salary','الراتب الشهري')} (${cur})`,r2(state.salary)],
    [`${t('Extra income this month','دخل إضافي هذا الشهر')} (${cur})`,r2(extraIncomeTotal())],
