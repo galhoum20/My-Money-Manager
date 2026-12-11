@@ -175,7 +175,14 @@ function installmentsPanel(){return foldPanel('installments','💳',`${t('Monthl
 function emergencyPanel(){return foldPanel('emergency','🛟',`${t('Emergency savings','مدخرات الطوارئ')}`,money(emergencyMonthly()),`<p class="hint">${t('Build a safety fund for unexpected expenses.','كوّن صندوقًا للمصروفات غير المتوقعة.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="emergencyMonthly" type="number" min="0" value="${state.emergencyMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="emergencyYearly" type="number" min="0" value="${state.emergencyYearly}"></label></div><div class="hint">${t('Emergency fund monthly allocation','مخصص الطوارئ الشهري')}: <b>${money(emergencyMonthly())}</b></div>${accountPicker(state.emergencyAccountId,'data-acct-emergency')}`);}
 function goalCard(g,n){return `<div class="goal-card" data-goal="${g.id}"><div class="goal-head"><input class="goal-name" data-gf="name" data-gid="${g.id}" type="text" maxlength="40" placeholder="${t('Goal name (e.g. Travel)','اسم الهدف (مثال: سفر)')}" value="${esc(g.name)}"><button type="button" class="goal-del" data-gdel="${g.id}" aria-label="${t('Delete','حذف')}">🗑</button></div><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input data-gf="monthly" data-gid="${g.id}" type="number" inputmode="decimal" min="0" value="${g.monthly||''}" placeholder="0"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input data-gf="yearly" data-gid="${g.id}" type="number" inputmode="decimal" min="0" value="${g.yearly||''}" placeholder="0"></label></div><div class="hint">${t('Monthly allocation','المخصص الشهري')}: <b>${money(goalRaw(g))}</b></div><div data-gwrap="${g.id}">${accountPicker(g.accountId,'data-gacct')}</div></div>`;}
 function extraPanel(){const gs=state.goals||[];return foldPanel('extra','🎯',`${t('Extra savings goals','أهداف الادخار الإضافية')}`,money(extraMonthly()),`<p class="hint">${t('For travel, a car, a home or any personal goal.','للسفر أو السيارة أو المنزل أو أي هدف شخصي.')}</p>${gs.length?gs.map(goalCard).join(''):`<p class="empty">${t('No goals yet.','لا توجد أهداف بعد.')}</p>`}<div class="ov-actions sub-add-row"><button class="add" id="addGoal">＋ ${t('Add goal','إضافة هدف')}</button></div>${gs.length>1?`<div class="total-line"><span>${t('Total goals per month','إجمالي الأهداف شهريًا')}</span><strong>${money(extraMonthly())}</strong></div>`:''}`);}
+let lastPageKey=null;
 function render(){
+ const key=settingsOpen?'s':sectionOpen?'sec:'+sectionOpen:planOpen?'p':'h';
+ renderCore();
+ if(lastPageKey!==null&&key!==lastPageKey){const a=document.querySelector('#app');if(a){a.classList.remove('page-in');void a.offsetWidth;a.classList.add('page-in');setTimeout(()=>a.classList.remove('page-in'),380);}}
+ lastPageKey=key;
+}
+function renderCore(){
  if(settingsOpen){renderSettings();return;}
  if(sectionOpen){renderSection();return;}
  if(planOpen){renderPlan();return;}
@@ -656,6 +663,9 @@ html,body{overflow-x:hidden;max-width:100%}
 .main-top .top-tools .lang-toggle{padding:0 12px!important}
 .main-top .top-tools select{padding:0 10px!important;min-width:64px}
 .main-top+main{padding-top:44px}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#app.page-in{animation:pageIn .32s cubic-bezier(.22,.8,.3,1) both}
+@media (prefers-reduced-motion:reduce){#app.page-in{animation:none}}
 .greet{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px auto 14px;padding:10px 18px;border-radius:18px;background:#fffdf5;border:1.5px solid #e6dcb2;width:fit-content;max-width:100%;cursor:pointer}
 .greet-ic{font-size:30px}
 .greet-txt{display:flex;flex-direction:column;align-items:flex-start}
