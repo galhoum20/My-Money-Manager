@@ -97,7 +97,7 @@ google:'<svg class="subico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y
 const subIcon=c=>c==='streaming'?SUB_SVG.tv:c==='google'?SUB_SVG.google:(subCategories[c]||'📦');
 const subCategoryLabel=c=>({google:t('Google apps','تطبيقات جوجل'),apple:t('Apple apps','تطبيقات آبل'),streaming:t('Streaming / watching','المشاهدة والبث'),music:t('Music & audio','الموسيقى والصوتيات'),software:t('Programs / software','البرامج'),ai:t('AI tools','أدوات الذكاء الاصطناعي'),cloud:t('Cloud storage','التخزين السحابي'),games:t('Games','الألعاب'),education:t('Learning / news','التعلّم والأخبار'),other:t('Other','أخرى')}[c]||t('Other','أخرى'));
 const subCurrencies=['SAR','USD','EGP','EUR','AED','KWD','OMR','GBP'];
-const FX_FALLBACK={USD:1,SAR:3.75,EGP:50,EUR:0.92,AED:3.6725,KWD:0.307,OMR:0.3845,GBP:0.78};
+const FX_FALLBACK={USD:1,SAR:3.75,EGP:50,EUR:0.92,AED:3.6725,KWD:0.307,OMR:0.3845,GBP:0.78,QAR:3.64,BHD:0.376,JOD:0.709,CHF:0.88,CAD:1.37,AUD:1.5,JPY:150,CNY:7.2,INR:84,TRY:34};
 const fxRate=c=>{const r=Number(state.fx&&state.fx.rates&&state.fx.rates[c]);return r>0?r:(FX_FALLBACK[c]||1);};
 const fxConvert=(amt,from,to)=>from===to?amt:amt/fxRate(from)*fxRate(to);
 const billCur=b=>b.currency||state.currency,instCur=x=>x.currency||state.currency;
@@ -187,9 +187,204 @@ function installmentsPanel(){return foldPanel('installments','💳',`${t('Monthl
 function emergencyPanel(){return foldPanel('emergency','🛟',`${t('Emergency savings','مدخرات الطوارئ')}`,money(emergencyMonthly()),`<p class="hint">${t('Build a safety fund for unexpected expenses.','كوّن صندوقًا للمصروفات غير المتوقعة.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="emergencyMonthly" type="number" min="0" value="${state.emergencyMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="emergencyYearly" type="number" min="0" value="${state.emergencyYearly}"></label></div><div class="hint">${t('Emergency fund monthly allocation','مخصص الطوارئ الشهري')}: <b>${money(emergencyMonthly())}</b></div>${accountPicker(state.emergencyAccountId,'data-acct-emergency')}`);}
 function goalCard(g,n){return `<div class="goal-card" data-goal="${g.id}"><div class="goal-head"><input class="goal-name" data-gf="name" data-gid="${g.id}" type="text" maxlength="40" placeholder="${t('Goal name (e.g. Travel)','اسم الهدف (مثال: سفر)')}" value="${esc(g.name)}"><button type="button" class="goal-del" data-gdel="${g.id}" aria-label="${t('Delete','حذف')}">🗑</button></div><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input data-gf="monthly" data-gid="${g.id}" type="number" inputmode="decimal" min="0" value="${g.monthly||''}" placeholder="0"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input data-gf="yearly" data-gid="${g.id}" type="number" inputmode="decimal" min="0" value="${g.yearly||''}" placeholder="0"></label></div><div class="hint">${t('Monthly allocation','المخصص الشهري')}: <b>${money(goalRaw(g))}</b></div><div data-gwrap="${g.id}">${accountPicker(g.accountId,'data-gacct')}</div></div>`;}
 function extraPanel(){const gs=state.goals||[];return foldPanel('extra','🎯',`${t('Extra savings goals','أهداف الادخار الإضافية')}`,money(extraMonthly()),`<p class="hint">${t('For travel, a car, a home or any personal goal.','للسفر أو السيارة أو المنزل أو أي هدف شخصي.')}</p>${gs.length?gs.map(goalCard).join(''):`<p class="empty">${t('No goals yet.','لا توجد أهداف بعد.')}</p>`}<div class="ov-actions sub-add-row"><button class="add" id="addGoal">＋ ${t('Add goal','إضافة هدف')}</button></div>${gs.length>1?`<div class="total-line"><span>${t('Total goals per month','إجمالي الأهداف شهريًا')}</span><strong>${money(extraMonthly())}</strong></div>`:''}`);}
+/* ===== Vault: gold, money wallets, stocks ===== */
+const VCUR_NAMES={SAR:['Saudi riyal','ريال سعودي'],EGP:['Egyptian pound','جنيه مصري'],USD:['US dollar','دولار أمريكي'],EUR:['Euro','يورو'],AED:['UAE dirham','درهم إماراتي'],KWD:['Kuwaiti dinar','دينار كويتي'],OMR:['Omani rial','ريال عماني'],GBP:['Pound sterling','جنيه إسترليني'],QAR:['Qatari riyal','ريال قطري'],BHD:['Bahraini dinar','دينار بحريني'],JOD:['Jordanian dinar','دينار أردني'],CHF:['Swiss franc','فرنك سويسري'],CAD:['Canadian dollar','دولار كندي'],AUD:['Australian dollar','دولار أسترالي'],JPY:['Japanese yen','ين ياباني'],CNY:['Chinese yuan','يوان صيني'],INR:['Indian rupee','روبية هندية'],TRY:['Turkish lira','ليرة تركية']};
+const VMK={SA:{cur:'SAR',flag:'🇸🇦',en:'Saudi Arabia',ar:'السعودية'},EG:{cur:'EGP',flag:'🇪🇬',en:'Egypt',ar:'مصر'}};
+const VKARATS=[24,21,18];
+const vaultCurs=()=>Object.keys(FX_FALLBACK);
+const vcurLabel=c=>{const n=VCUR_NAMES[c];return n?`${c} — ${t(n[0],n[1])}`:c;};
+const vcurOptions=sel=>vaultCurs().map(c=>`<option value="${c}" ${c===sel?'selected':''}>${esc(vcurLabel(c))}</option>`).join('');
+const vf=(n,cur,d=0)=>state.hideAmounts?'••••••':`${Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})} ${cur}`;
+function V(){
+ const v=state.vault=state.vault&&typeof state.vault==='object'?state.vault:{};
+ if(!v.cur||!FX_FALLBACK[v.cur])v.cur=FX_FALLBACK[state.currency]?state.currency:'SAR';
+ v.tab=v.tab||'gold';
+ const g=v.gold=v.gold||{};g.market=VMK[g.market]?g.market:'SA';g.items=Array.isArray(g.items)?g.items:[];g.manual=g.manual||{};g.manual.SA=g.manual.SA||{};g.manual.EG=g.manual.EG||{};g.spot=g.spot||{usd:0,at:0};
+ v.wallets=Array.isArray(v.wallets)?v.wallets:[];v.stocks=Array.isArray(v.stocks)?v.stocks:[];v.nid=v.nid||1;
+ return v;
+}
+const vid=()=>{const v=V();return v.nid++;};
+const goldPrice=(mk,k)=>{const g=V().gold,man=num(g.manual[mk]&&g.manual[mk][k]);if(man>0)return man;if(!(g.spot.usd>0))return 0;return g.spot.usd/31.1035*(k/24)*fxRate(VMK[mk].cur);};
+const goldAuto=(mk,k)=>{const g=V().gold;return g.spot.usd>0?g.spot.usd/31.1035*(k/24)*fxRate(VMK[mk].cur):0;};
+const goldGrams=it=>num(it.bars)*num(it.grams);
+const goldItemVal=(it,mk)=>goldGrams(it)*goldPrice(mk,Number(it.karat));
+const goldValMk=mk=>V().gold.items.reduce((a,it)=>a+goldItemVal(it,mk),0);
+const goldTotal=()=>{const v=V(),mk=v.gold.market;return fxConvert(goldValMk(mk),VMK[mk].cur,v.cur);};
+const walletBal=w=>(w.entries||[]).reduce((a,e)=>a+num(e.amount),0);
+const moneyTotal=()=>{const v=V();return v.wallets.reduce((a,w)=>a+fxConvert(walletBal(w),w.cur,v.cur),0);};
+const stockVal=s=>num(s.qty)*num(s.price),stockCost=s=>num(s.qty)*num(s.buy);
+const stocksTotal=()=>{const v=V();return v.stocks.reduce((a,s)=>a+fxConvert(stockVal(s),s.cur,v.cur),0);};
+const stocksCost=()=>{const v=V();return v.stocks.reduce((a,s)=>a+fxConvert(stockCost(s),s.cur,v.cur),0);};
+let vaultOpen=false,vaultScroll=0,vSheetEl=null,goldBusy=false;
+async function vaultFetchGold(manual){
+ if(goldBusy)return;goldBusy=true;
+ const get=async url=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(to);}};
+ let usd=0;
+ try{const j=await get('https://api.gold-api.com/price/XAU');if(j&&Number(j.price)>0)usd=Number(j.price);}catch{}
+ if(!usd){try{const j=await get('https://open.er-api.com/v6/latest/USD');if(j&&j.rates&&Number(j.rates.XAU)>0)usd=1/Number(j.rates.XAU);}catch{}}
+ if(!usd){try{const j=await get('https://data-asg.goldprice.org/dbXRates/USD');if(j&&j.items&&j.items[0]&&Number(j.items[0].xauPrice)>0)usd=Number(j.items[0].xauPrice);}catch{}}
+ try{await autoFx();}catch{}
+ goldBusy=false;
+ if(usd>300&&usd<30000){V().gold.spot={usd,at:Date.now()};save();if(vaultOpen)render();}
+ else if(manual){alert(t('Could not get the gold price. Check your internet connection, or type the price per gram yourself.','تعذّر جلب سعر الذهب. تحقق من الاتصال بالإنترنت أو اكتب سعر الجرام بنفسك.'));if(vaultOpen)render();}
+}
+function openVSheet(html,bindFn){
+ closeVSheet();const m=document.createElement('div');m.className='modal-back';m.id='vSheet';m.dir=state.language==='ar'?'rtl':'ltr';
+ m.innerHTML=`<div class="modal-sheet" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(m);vSheetEl=m;
+ try{history.pushState({l:'vs'},'')}catch{}
+ m.onclick=e=>{if(e.target===m)vBackSheet();};
+ const x=m.querySelector('#vsX');if(x)x.onclick=vBackSheet;
+ bindFn(m);
+}
+function vBackSheet(){try{history.back()}catch{closeVSheet();if(vaultOpen)render();}}
+function closeVSheet(){if(vSheetEl){vSheetEl.remove();vSheetEl=null;}}
+const vsHead=(icon,title)=>`<div class="modal-head"><h3>${icon} ${title}</h3><button class="modal-x" id="vsX" aria-label="${t('Close','إغلاق')}">×</button></div>`;
+const vDate=()=>todayISO();
+/* ---- gold ---- */
+function vGoldBody(){
+ const v=V(),g=v.gold,mk=g.market,mc=VMK[mk].cur,spot=g.spot,items=g.items;
+ const upd=spot.at?`${t('Updated','آخر تحديث')}: ${new Date(spot.at).toLocaleString(state.language==='ar'?'ar-EG':'en-GB',{dateStyle:'medium',timeStyle:'short'})} · ${t('World price','السعر العالمي')} $${Number(spot.usd).toLocaleString('en-US',{maximumFractionDigits:0})} / oz`:t('No price yet — tap “Update price”.','لا يوجد سعر بعد — اضغط «تحديث السعر».');
+ const totalG=items.reduce((a,it)=>a+goldGrams(it),0);
+ return `<section class="v-card"><div class="v-ch"><b>🪙 ${t('Gold price today','سعر الذهب اليوم')}</b><button class="v-mini" id="vGoldUpd">${goldBusy?'…':'↻ '+t('Update price','تحديث السعر')}</button></div>
+ <div class="v-seg">${Object.keys(VMK).map(k=>`<button class="${mk===k?'on':''}" data-vmk="${k}">${VMK[k].flag} ${t(VMK[k].en,VMK[k].ar)} · ${VMK[k].cur}</button>`).join('')}</div>
+ <div class="v-prices">${VKARATS.map(k=>{const man=num(g.manual[mk][k]),auto=goldAuto(mk,k);return `<label><span>${k}K <small>${t('per gram','للجرام')} (${mc})</small></span><input type="number" inputmode="decimal" min="0" step="any" data-vprice="${k}" value="${man>0?man:''}" placeholder="${auto>0?auto.toFixed(0):'—'}"></label>`;}).join('')}</div>
+ <p class="hint">${upd}<br>${t('The price is the world gold price converted to the market currency. Jewellers in each country add their own margin, so type your jeweller’s price per gram to override it (clear the box to go back to the automatic price).','السعر هو سعر الذهب العالمي محوّلًا لعملة السوق. التجار في كل بلد يضيفون هامشهم، فاكتب سعر الجرام عند تاجرك لتعتمده (امسح الخانة للعودة للسعر التلقائي).')}</p></section>
+ <section class="v-card"><div class="v-ch"><b>${t('My gold','ذهبي')}</b><button class="v-mini on" id="vGoldAdd">＋ ${t('Add gold','إضافة ذهب')}</button></div>
+ ${items.length?items.map(it=>`<div class="v-row"><div><b>${it.karat}K · ${num(it.bars)} ${num(it.bars)===1?t('bar','سبيكة'):t('bars','سبائك')} × ${num(it.grams)} g</b><small>${Number(goldGrams(it)).toLocaleString('en-US',{maximumFractionDigits:2})} g${it.note?' · '+esc(it.note):''}</small></div><div class="v-amt"><b>${vf(goldItemVal(it,mk),mc)}</b><small>≈ ${vf(fxConvert(goldItemVal(it,mk),mc,v.cur),v.cur)}</small></div><button class="v-del" data-vgdel="${it.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>`).join(''):`<p class="empty">${t('No gold added yet.','لم تضف ذهبًا بعد.')}</p>`}
+ ${items.length?`<div class="v-sum"><span>${t('Total weight','إجمالي الوزن')}</span><b>${Number(totalG).toLocaleString('en-US',{maximumFractionDigits:2})} g</b></div>
+ <div class="v-sub">${t('Worth today','قيمته اليوم')}</div>
+ ${Object.keys(VMK).map(k=>`<div class="v-sum ${k===mk?'sel':''}"><span>${VMK[k].flag} ${t(VMK[k].en,VMK[k].ar)}</span><b>${vf(goldValMk(k),VMK[k].cur)}</b></div>`).join('')}
+ <div class="v-sum tot"><span>${t('Counted in the total','المحسوب في الإجمالي')} (${VMK[mk].flag})</span><b>${vf(goldTotal(),v.cur)}</b></div>`:''}</section>`;
+}
+function vGoldAddSheet(){
+ openVSheet(`${vsHead('🪙',t('Add gold','إضافة ذهب'))}
+ <div class="two"><label>${t('Karat','العيار')}<select id="vgK">${VKARATS.map(k=>`<option value="${k}" ${k===21?'selected':''}>${k}K</option>`).join('')}</select></label><label>${t('Number of bars','عدد السبائك')}<input id="vgB" type="number" inputmode="decimal" min="0" step="any" value="1"></label></div>
+ <label>${t('Weight of each bar (grams)','وزن السبيكة الواحدة (جرام)')}<input id="vgW" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10"></label>
+ <label>${t('Note (optional)','ملاحظة (اختياري)')}<input id="vgN" type="text" maxlength="40" placeholder="${t('e.g. Wedding gift','مثال: هدية الزفاف')}"></label>
+ <p class="hint" id="vgPrev"></p><button class="primary wide" id="vgSave">${t('Save','حفظ')}</button>`,m=>{
+  const q=s=>m.querySelector(s),mk=V().gold.market,prev=()=>{const k=Number(q('#vgK').value),gr=num(q('#vgB').value)*num(q('#vgW').value);q('#vgPrev').textContent=gr>0?`${gr.toLocaleString('en-US',{maximumFractionDigits:2})} g ≈ ${vf(gr*goldPrice(mk,k),VMK[mk].cur)}`:'';};
+  ['#vgK','#vgB','#vgW'].forEach(s=>q(s).oninput=prev);q('#vgK').onchange=prev;
+  q('#vgSave').onclick=()=>{const bars=num(q('#vgB').value),gr=num(q('#vgW').value);if(!(bars>0)){q('#vgB').focus();return;}if(!(gr>0)){q('#vgW').focus();return;}V().gold.items.push({id:vid(),karat:Number(q('#vgK').value),bars,grams:gr,note:q('#vgN').value.trim()});save();vBackSheet();};
+ });
+}
+/* ---- money ---- */
+function vMoneyBody(){
+ const v=V(),ws=v.wallets;
+ return `<section class="v-card"><div class="v-ch"><b>💵 ${t('My wallets','محافظي')}</b><span class="v-btns"><button class="v-mini" id="vGoalBring">🎯 ${t('Bring extra goal','جلب هدف إضافي')}</button><button class="v-mini on" id="vWalAdd">＋ ${t('New wallet','محفظة جديدة')}</button></span></div>
+ <p class="hint">${t('Make a wallet for each currency, then add money to it with the date and where it came from.','أنشئ محفظة لكل عملة ثم أضف إليها المال مع التاريخ ومصدره.')}</p></section>
+ ${ws.length?ws.map(w=>{const bal=walletBal(w),open=uiGet('vw:'+w.id,false),es=(w.entries||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);return `<section class="v-card"><div class="v-ch"><b>${esc(w.name||w.cur)} <small>${w.cur}</small></b><button class="v-del" data-vwdel="${w.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>
+ <div class="v-bal">${vf(bal,w.cur,2)}</div>${w.cur!==v.cur?`<small class="v-eq">≈ ${vf(fxConvert(bal,w.cur,v.cur),v.cur)}</small>`:''}
+ <div class="v-btns"><button class="v-mini on" data-vwadd="${w.id}">＋ ${t('Add money','إضافة مال')}</button><button class="v-mini" data-vwhist="${w.id}">${open?'▲':'▼'} ${t('History','السجل')} (${es.length})</button></div>
+ ${open?(es.length?`<div class="v-hist">${es.map(e=>`<div class="v-row sm"><div><b>${esc(e.date)}</b><small>${e.note?esc(e.note):'—'}</small></div><div class="v-amt ${num(e.amount)<0?'neg':'pos'}"><b>${num(e.amount)<0?'−':'+'}${vf(Math.abs(num(e.amount)),w.cur,2)}</b></div><button class="v-del" data-vedel="${w.id}:${e.id}" aria-label="${t('Delete','حذف')}">✕</button></div>`).join('')}</div>`:`<p class="empty">${t('No entries yet.','لا توجد حركات بعد.')}</p>`):''}</section>`;}).join(''):`<p class="empty v-empty">${t('No wallets yet. Tap “New wallet” to start.','لا توجد محافظ بعد. اضغط «محفظة جديدة» للبدء.')}</p>`}
+ ${ws.length>1?`<div class="v-sum tot"><span>${t('All wallets','كل المحافظ')}</span><b>${vf(moneyTotal(),v.cur)}</b></div>`:''}`;
+}
+function vWalletAddSheet(){
+ openVSheet(`${vsHead('💵',t('New wallet','محفظة جديدة'))}
+ <label>${t('Currency','العملة')}<select id="vwC">${vcurOptions(V().cur)}</select></label>
+ <label>${t('Name (optional)','الاسم (اختياري)')}<input id="vwN" type="text" maxlength="30" placeholder="${t('e.g. Dollar savings','مثال: مدخرات الدولار')}"></label>
+ <button class="primary wide" id="vwSave">${t('Create wallet','إنشاء المحفظة')}</button>`,m=>{
+  m.querySelector('#vwSave').onclick=()=>{const cur=m.querySelector('#vwC').value;V().wallets.push({id:vid(),cur,name:m.querySelector('#vwN').value.trim()||(VCUR_NAMES[cur]?t(VCUR_NAMES[cur][0],VCUR_NAMES[cur][1]):cur),entries:[]});save();vBackSheet();};
+ });
+}
+function vEntrySheet(wid){
+ const w=V().wallets.find(x=>String(x.id)===String(wid));if(!w)return;
+ openVSheet(`${vsHead('💵',`${esc(w.name)} · ${w.cur}`)}
+ <div class="v-seg two-seg" id="vtype"><button class="on" data-t="1">＋ ${t('Add','إضافة')}</button><button data-t="-1">− ${t('Withdraw','سحب')}</button></div>
+ <label>${t('Amount','المبلغ')} (${w.cur})<input id="veA" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+ <div class="two"><label>${t('Date','التاريخ')}<input id="veD" type="date" value="${vDate()}"></label><label>${t('From (note)','المصدر (ملاحظة)')}<input id="veN" type="text" maxlength="40" placeholder="${t('e.g. Salary, Ahmed','مثال: راتب، أحمد')}"></label></div>
+ <button class="primary wide" id="veSave">${t('Save','حفظ')}</button>`,m=>{
+  let sign=1;m.querySelectorAll('#vtype button').forEach(b=>b.onclick=()=>{sign=Number(b.dataset.t);m.querySelectorAll('#vtype button').forEach(x=>x.classList.toggle('on',x===b));});
+  m.querySelector('#veSave').onclick=()=>{const a=num(m.querySelector('#veA').value);if(!(a>0)){m.querySelector('#veA').focus();return;}w.entries=w.entries||[];w.entries.push({id:vid(),date:m.querySelector('#veD').value||vDate(),amount:sign*a,note:m.querySelector('#veN').value.trim()});uiSet('vw:'+w.id,true);save();vBackSheet();};
+ });
+}
+function vGoalSheet(){
+ const v=V(),gs=(state.goals||[]).filter(g=>goalRaw(g)>0||g.name);
+ if(!gs.length){openVSheet(`${vsHead('🎯',t('Bring extra goal','جلب هدف إضافي'))}<p class="empty">${t('You have no extra goals on the home page yet.','لا توجد أهداف إضافية في الصفحة الرئيسية بعد.')}</p><button class="primary wide" id="vsX2">${t('OK','حسنًا')}</button>`,m=>{m.querySelector('#vsX2').onclick=vBackSheet;});return;}
+ openVSheet(`${vsHead('🎯',t('Bring extra goal','جلب هدف إضافي'))}
+ <p class="hint">${t('Moves the goal’s monthly saving into a vault wallet as a new entry.','ينقل ادخار الهدف الشهري إلى محفظة في الخزنة كحركة جديدة.')}</p>
+ <label>${t('Goal','الهدف')}<select id="vgoG">${gs.map(g=>`<option value="${g.id}">${esc(g.name||t('Extra savings','ادخار إضافي'))} — ${money(goalRaw(g))}</option>`).join('')}</select></label>
+ <label>${t('Into wallet','إلى المحفظة')}<select id="vgoW">${v.wallets.map(w=>`<option value="w${w.id}">${esc(w.name)} · ${w.cur}</option>`).join('')}<option value="new" ${v.wallets.length?'':'selected'}>＋ ${t('New wallet in','محفظة جديدة بعملة')} ${state.currency}</option></select></label>
+ <div class="two"><label>${t('Amount','المبلغ')}<input id="vgoA" type="number" inputmode="decimal" min="0" step="any"></label><label>${t('Date','التاريخ')}<input id="vgoD" type="date" value="${vDate()}"></label></div>
+ <button class="primary wide" id="vgoSave">${t('Bring to vault','انقل إلى الخزنة')}</button>`,m=>{
+  const q=s=>m.querySelector(s);let dirty=false;
+  const wcur=()=>{const w=q('#vgoW').value;if(w==='new')return state.currency;const ww=v.wallets.find(x=>'w'+x.id===w);return ww?ww.cur:state.currency;};
+  const fill=()=>{if(dirty)return;const g=gs.find(x=>String(x.id)===q('#vgoG').value);q('#vgoA').value=g?Math.round(fxConvert(goalRaw(g),state.currency,wcur())*100)/100||'':'';};
+  q('#vgoA').oninput=()=>{dirty=true;};q('#vgoG').onchange=()=>{dirty=false;fill();};q('#vgoW').onchange=()=>{dirty=false;fill();};fill();
+  q('#vgoSave').onclick=()=>{const g=gs.find(x=>String(x.id)===q('#vgoG').value),a=num(q('#vgoA').value);if(!g||!(a>0)){q('#vgoA').focus();return;}
+   let w;const sel=q('#vgoW').value;if(sel==='new'){w={id:vid(),cur:state.currency,name:t('Savings','المدخرات'),entries:[]};v.wallets.push(w);}else w=v.wallets.find(x=>'w'+x.id===sel);
+   w.entries=w.entries||[];w.entries.push({id:vid(),date:q('#vgoD').value||vDate(),amount:a,note:`🎯 ${g.name||t('Extra goal','هدف إضافي')}`});uiSet('vw:'+w.id,true);v.tab='money';save();vBackSheet();};
+ });
+}
+/* ---- stocks ---- */
+const VMARKETS=[['TASI','🇸🇦','Tadawul (Saudi)','تداول (السعودية)','SAR'],['EGX','🇪🇬','EGX (Egypt)','البورصة المصرية','EGP'],['US','🇺🇸','US market','السوق الأمريكي','USD'],['OTHER','🌍','Other','أخرى','SAR']];
+function vStocksBody(){
+ const v=V(),ss=v.stocks,val=stocksTotal(),cost=stocksCost(),pl=val-cost,pct=cost>0?pl/cost*100:0;
+ return `<section class="v-card"><div class="v-ch"><b>📈 ${t('My portfolio','محفظتي الاستثمارية')}</b><button class="v-mini on" id="vStkAdd">＋ ${t('Add stock','إضافة سهم')}</button></div>
+ ${ss.length?`<div class="v-sum"><span>${t('Market value','القيمة السوقية')}</span><b>${vf(val,v.cur)}</b></div><div class="v-sum"><span>${t('Cost','التكلفة')}</span><b>${vf(cost,v.cur)}</b></div><div class="v-sum ${pl>=0?'gain':'loss'}"><span>${t('Profit / loss','الربح / الخسارة')}</span><b>${pl>=0?'+':'−'}${vf(Math.abs(pl),v.cur)} (${pl>=0?'+':'−'}${Math.abs(pct).toFixed(1)}%)</b></div>`:`<p class="hint">${t('Add each stock with the number of shares and your average buy price. Update the current price whenever you like.','أضف كل سهم مع عدد الأسهم ومتوسط سعر الشراء. حدّث السعر الحالي متى شئت.')}</p>`}</section>
+ ${ss.map(s=>{const val=stockVal(s),cost=stockCost(s),pl=val-cost,pct=cost>0?pl/cost*100:0,m=VMARKETS.find(x=>x[0]===s.market)||VMARKETS[3];return `<section class="v-card"><div class="v-ch"><b>${esc(s.name)} <small>${s.sym?esc(s.sym)+' · ':''}${m[1]} ${s.cur}</small></b><button class="v-del" data-vsdel="${s.id}" aria-label="${t('Delete','حذف')}">🗑</button></div>
+ <div class="v-three"><label>${t('Shares','الأسهم')}<input type="number" inputmode="decimal" min="0" step="any" data-vsf="qty" data-vsid="${s.id}" value="${s.qty||''}"></label><label>${t('Avg buy','متوسط الشراء')}<input type="number" inputmode="decimal" min="0" step="any" data-vsf="buy" data-vsid="${s.id}" value="${s.buy||''}"></label><label>${t('Price now','السعر الآن')}<input type="number" inputmode="decimal" min="0" step="any" data-vsf="price" data-vsid="${s.id}" value="${s.price||''}"></label></div>
+ <div class="v-sum"><span>${t('Value','القيمة')}</span><b>${vf(val,s.cur,2)}</b></div>
+ <div class="v-sum ${pl>=0?'gain':'loss'}"><span>${t('Profit / loss','الربح / الخسارة')}</span><b>${pl>=0?'+':'−'}${vf(Math.abs(pl),s.cur,2)} (${pl>=0?'+':'−'}${Math.abs(pct).toFixed(1)}%)</b></div>
+ ${s.cur!==v.cur?`<small class="v-eq">≈ ${vf(fxConvert(val,s.cur,v.cur),v.cur)}</small>`:''}${s.priceAt?`<small class="v-eq">${t('Price updated','تحديث السعر')}: ${esc(s.priceAt)}</small>`:''}</section>`;}).join('')}`;
+}
+function vStockSheet(){
+ openVSheet(`${vsHead('📈',t('Add stock','إضافة سهم'))}
+ <label>${t('Company / stock name','اسم الشركة / السهم')}<input id="vsN" type="text" maxlength="40" placeholder="${t('e.g. Al Rajhi Bank','مثال: مصرف الراجحي')}"></label>
+ <div class="two"><label>${t('Symbol (optional)','الرمز (اختياري)')}<input id="vsS" type="text" maxlength="12" placeholder="1120"></label><label>${t('Market','السوق')}<select id="vsM">${VMARKETS.map(m=>`<option value="${m[0]}">${m[1]} ${t(m[2],m[3])}</option>`).join('')}</select></label></div>
+ <label>${t('Currency','العملة')}<select id="vsC">${vcurOptions('SAR')}</select></label>
+ <div class="two"><label>${t('Number of shares','عدد الأسهم')}<input id="vsQ" type="number" inputmode="decimal" min="0" step="any"></label><label>${t('Average buy price','متوسط سعر الشراء')}<input id="vsB" type="number" inputmode="decimal" min="0" step="any"></label></div>
+ <label>${t('Current price (optional)','السعر الحالي (اختياري)')}<input id="vsP" type="number" inputmode="decimal" min="0" step="any"></label>
+ <button class="primary wide" id="vsSave">${t('Save','حفظ')}</button>`,m=>{
+  const q=s=>m.querySelector(s);q('#vsM').onchange=()=>{const mm=VMARKETS.find(x=>x[0]===q('#vsM').value);if(mm)q('#vsC').value=mm[4];};
+  q('#vsSave').onclick=()=>{const name=q('#vsN').value.trim(),qty=num(q('#vsQ').value);if(!name){q('#vsN').focus();return;}if(!(qty>0)){q('#vsQ').focus();return;}const buy=num(q('#vsB').value),price=num(q('#vsP').value)||buy;V().stocks.push({id:vid(),name,sym:q('#vsS').value.trim(),market:q('#vsM').value,cur:q('#vsC').value,qty,buy,price,priceAt:todayISO()});V().tab='stocks';save();vBackSheet();};
+ });
+}
+/* ---- page ---- */
+function renderVault(){
+ const ar=state.language==='ar',v=V();document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
+ const gT=goldTotal(),mT=moneyTotal(),sT=stocksTotal(),all=gT+mT+sT;
+ const tabs=[['gold','🪙',t('Gold','الذهب'),gT],['money','💵',t('Money','النقود'),mT],['stocks','📈',t('Stocks','الأسهم'),sT]];
+ const body=v.tab==='money'?vMoneyBody():v.tab==='stocks'?vStocksBody():vGoldBody();
+ document.querySelector('#app').innerHTML=`<header class="top plan-top vault-top"><button class="lang-toggle" id="vBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>🔐 ${t('My Vault','خزنتي')}</h1></div><select id="vCur" aria-label="${t('Preferred currency','العملة المفضلة')}">${vaultCurs().map(c=>`<option value="${c}" ${c===v.cur?'selected':''}>${c}</option>`).join('')}</select></header>
+ <main class="vault-page"><section class="v-total"><small>${t('Total in vault','إجمالي الخزنة')}</small><strong>${vf(all,v.cur)}</strong><span>${t('Shown in','معروض بـ')} ${esc(vcurLabel(v.cur))}</span></section>
+ <div class="v-tabs">${tabs.map(x=>`<button class="v-tab ${v.tab===x[0]?'on':''}" data-vtab="${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${vf(x[3],v.cur)}</span></button>`).join('')}</div>${body}</main>`;
+ bindVault();
+}
+function bindVault(){
+ const q=s=>document.querySelector(s),all=(s,f)=>document.querySelectorAll(s).forEach(f),v=V();
+ q('#vBack').onclick=()=>{try{history.back()}catch{vaultOpen=false;render();}};
+ q('#vCur').onchange=e=>{v.cur=e.target.value;save();render();};
+ all('[data-vtab]',b=>b.onclick=()=>{v.tab=b.dataset.vtab;save();render();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);});
+ const gu=q('#vGoldUpd');if(gu)gu.onclick=()=>{void vaultFetchGold(true);render();};
+ all('[data-vmk]',b=>b.onclick=()=>{v.gold.market=b.dataset.vmk;save();render();});
+ all('[data-vprice]',i=>i.onchange=()=>{v.gold.manual[v.gold.market][i.dataset.vprice]=num(i.value)>0?num(i.value):'';save();render();});
+ const ga=q('#vGoldAdd');if(ga)ga.onclick=vGoldAddSheet;
+ all('[data-vgdel]',b=>b.onclick=()=>{if(confirm(t('Delete this gold item?','حذف هذا الذهب؟'))){v.gold.items=v.gold.items.filter(x=>String(x.id)!==b.dataset.vgdel);save();render();}});
+ const wa=q('#vWalAdd');if(wa)wa.onclick=vWalletAddSheet;const gb=q('#vGoalBring');if(gb)gb.onclick=vGoalSheet;
+ all('[data-vwadd]',b=>b.onclick=()=>vEntrySheet(b.dataset.vwadd));
+ all('[data-vwhist]',b=>b.onclick=()=>{uiSet('vw:'+b.dataset.vwhist,!uiGet('vw:'+b.dataset.vwhist,false));render();});
+ all('[data-vwdel]',b=>b.onclick=()=>{if(confirm(t('Delete this wallet and all its entries?','حذف هذه المحفظة وكل حركاتها؟'))){v.wallets=v.wallets.filter(x=>String(x.id)!==b.dataset.vwdel);save();render();}});
+ all('[data-vedel]',b=>b.onclick=()=>{const [w,e]=b.dataset.vedel.split(':'),ww=v.wallets.find(x=>String(x.id)===w);if(ww&&confirm(t('Delete this entry?','حذف هذه الحركة؟'))){ww.entries=ww.entries.filter(x=>String(x.id)!==e);save();render();}});
+ const sa=q('#vStkAdd');if(sa)sa.onclick=vStockSheet;
+ all('[data-vsf]',i=>i.onchange=()=>{const s=v.stocks.find(x=>String(x.id)===i.dataset.vsid);if(!s)return;s[i.dataset.vsf]=num(i.value);if(i.dataset.vsf==='price')s.priceAt=todayISO();save();render();});
+ all('[data-vsdel]',b=>b.onclick=()=>{if(confirm(t('Delete this stock?','حذف هذا السهم؟'))){v.stocks=v.stocks.filter(x=>String(x.id)!==b.dataset.vsdel);save();render();}});
+}
+function vaultSvgDoor(){
+ const spokes=[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a} 100 100)"><rect x="96" y="58" width="8" height="42" rx="4" fill="#e9c46a" stroke="#8a6a1c" stroke-width="2"/><circle cx="100" cy="52" r="9" fill="#f6e7b0" stroke="#8a6a1c" stroke-width="2.5"/></g>`).join('');
+ const bolts=Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;return `<circle cx="${(100+86*Math.sin(a)).toFixed(1)}" cy="${(100-86*Math.cos(a)).toFixed(1)}" r="3.6" fill="#b9962f" stroke="#6b5214" stroke-width="1"/>`;}).join('');
+ return `<svg viewBox="0 0 200 200" class="vt-svg" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#1d3b2c" stroke="#c9a640" stroke-width="3"/><circle cx="100" cy="100" r="92" fill="url(#vtg)" stroke="#8a6a1c" stroke-width="2"/><defs><radialGradient id="vtg" cx="40%" cy="35%"><stop offset="0" stop-color="#3f7a58"/><stop offset="1" stop-color="#17372a"/></radialGradient></defs>${bolts}<circle cx="100" cy="100" r="70" fill="none" stroke="#c9a640" stroke-width="2" stroke-dasharray="3 5"/><g class="vt-handle">${spokes}<circle cx="100" cy="100" r="34" fill="#c9a640" stroke="#6b5214" stroke-width="3"/><circle cx="100" cy="100" r="22" fill="#f1d98a" stroke="#8a6a1c" stroke-width="2"/><text x="100" y="108" text-anchor="middle" font-size="22" fill="#6b5214" font-weight="800" font-family="Georgia,serif">B</text></g></svg>`;
+}
+function openVault(){
+ if(document.querySelector('.vt-ov'))return;
+ const ov=document.createElement('div');ov.className='vt-ov';ov.innerHTML=`<div class="vt-door">${vaultSvgDoor()}</div><div class="vt-txt">${t('Opening the vault…','جارٍ فتح الخزنة…')}</div>`;document.body.appendChild(ov);
+ setTimeout(()=>{vaultScroll=window.scrollY;vaultOpen=true;try{history.pushState({l:'v'},'')}catch{}render();window.scrollTo(0,0);const v=V();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);},1700);
+ setTimeout(()=>ov.classList.add('open'),1250);
+ setTimeout(()=>ov.remove(),2300);
+}
+
 let lastPageKey=null;
 function render(){
- const key=spendOpen?(spendView==='main'?'sp':'sp:'+spendView):settingsOpen?'s':sectionOpen?'sec:'+sectionOpen:planOpen?'p':'h';
+ const key=vaultOpen?'v':spendOpen?(spendView==='main'?'sp':'sp:'+spendView):settingsOpen?'s':sectionOpen?'sec:'+sectionOpen:planOpen?'p':'h';
  renderCore();
  {const a0=document.querySelector('#app');if(a0)a0.classList.toggle('sp-app',!!spendOpen);document.body.classList.toggle('sp-on',!!spendOpen);}
  if(lastPageKey!==null&&key!==lastPageKey){const a=document.querySelector('#app');if(a){a.classList.remove('page-in','app-in');void a.offsetWidth;const c=(key==='sp'||key==='sp:orchard')?'app-in':'page-in';a.classList.add(c);setTimeout(()=>a.classList.remove(c),460);}}
@@ -205,6 +400,7 @@ function updateFabs(key){
  const on=key==='h'||key.startsWith('sec:');f.style.display=on?'flex':'none';document.body.classList.toggle('fab-on',on);
 }
 function renderCore(){
+ if(vaultOpen){renderVault();return;}
  if(spendOpen){renderSpend();return;}
  if(settingsOpen){renderSettings();return;}
  if(sectionOpen){renderSection();return;}
@@ -226,7 +422,7 @@ function renderCore(){
     <div class="share-row"><button class="share-btn wa" id="shareWhatsApp">${waSvg}<span>${t('WhatsApp','واتساب')}</span></button><button class="share-btn pdf" id="sharePdf">${pdfSvg}<span>${t('PDF','PDF')}</span></button></div>
   </section>`,commit:'',history:`${historyCard()}`};
  document.querySelector('#app').innerHTML=`
- <header class="top main-top"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center">${ar?`<div class="ar-title">بستان</div><div class="ar-en">BOSTAN</div><div class="orn"><i></i><b></b><i></i></div><div class="ar-banner">مدير الأموال</div>`:`<div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div>`}<p>${t('Small steps today, big changes tomorrow.','خطوات صغيرة اليوم، تغيير كبير غدًا')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
+ <header class="top main-top"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center">${ar?`<div class="ar-title">بستان</div><div class="ar-en">BOSTAN</div><div class="orn"><i></i><b></b><i></i></div><div class="ar-banner">مدير الأموال</div>`:`<div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div>`}<p>${t('Small steps today, big changes tomorrow.','خطوات صغيرة اليوم، تغيير كبير غدًا')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="icon-btn vault-btn" id="openVault" aria-label="${t('Vault','الخزنة')}">${vaultIconSvg}</button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
  <main>
   ${homeOrder().map(k=>HC[k]||'').join('')}
   <section class="footer-actions"><button class="to-top" id="toTop" aria-label="${t('Back to top','للأعلى')}">↑ ${t('Back to top','للأعلى')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
@@ -701,6 +897,7 @@ function renderPlan(){
  document.querySelector('#planBack').onclick=()=>{try{history.back()}catch{planOpen=false;render();}};
  document.querySelectorAll('[data-planmonth]').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.planmonth);if(planExpanded.has(k))planExpanded.delete(k);else planExpanded.add(k);const y=window.scrollY;renderPlan();window.scrollTo(0,y);});
 }
+const vaultIconSvg='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2.5"/><circle cx="12" cy="11.5" r="4"/><path d="M12 8.6v1.6M12 12.8v1.6M9.1 11.5h1.6M13.3 11.5h1.6"/><path d="M7 19v1.5M17 19v1.5"/></svg>';
 const gearSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 function syncInfoText(){const at=Number(state.googleDriveLastSyncAt)||0;const when=at?new Date(at).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}):(state.googleDriveLastSync||'');return when?`${t('Last sync','آخر مزامنة')}: ${when}`:t('Not synced yet','لم تتم المزامنة بعد');}
 function heroSyncHtml(){return `<div class="hero-sync">${state.googleDriveConnected?`<button class="sync-link" id="heroSync">↻ ${t('Sync now','مزامنة الآن')}</button><span id="heroSyncInfo"> · ${esc(syncInfoText())}</span>`:`<button class="sync-link" id="heroSetupSync">☁ ${t('Set up Google Drive sync','إعداد مزامنة Google Drive')}</button>`}</div>`;}
@@ -1076,6 +1273,39 @@ body.fab-on #app>main{padding-bottom:100px}
 .or-pad .or-arrow.u{left:44px;top:0}.or-pad .or-arrow.d{left:44px;bottom:0}.or-pad .or-arrow.lf{left:0;top:44px}.or-pad .or-arrow.rt{right:0;top:44px}
 .or-info{left:12px!important;right:12px!important}
 .or-hint{left:12px;transform:none;bottom:104px;white-space:normal;max-width:190px;text-align:center}
+.vault-btn{padding:0!important;width:42px;min-width:42px;justify-content:center}.vault-btn span{display:none}
+.vt-ov{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 45%,#2c5a43,#0e2218 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:vtIn .3s ease both;perspective:900px;transition:opacity .6s ease .1s}
+.vt-door{width:min(74vw,300px);height:min(74vw,300px);filter:drop-shadow(0 14px 30px #000a);transform-origin:left center;transition:transform .7s cubic-bezier(.5,0,.3,1)}
+.vt-svg{width:100%;height:100%;display:block}
+.vt-handle{transform-origin:100px 100px;transform-box:view-box;animation:vtSpin 1.2s cubic-bezier(.45,.05,.2,1) .25s both}
+.vt-txt{margin-top:22px;color:#f1d98a;font-weight:800;letter-spacing:.5px;font-size:15px}
+.vt-ov.open{opacity:0}.vt-ov.open .vt-door{transform:rotateY(-80deg) scale(1.15)}
+@keyframes vtIn{from{opacity:0}to{opacity:1}}
+@keyframes vtSpin{from{transform:rotate(0)}to{transform:rotate(-900deg)}}
+.vault-top select{margin-inline-start:auto;max-width:120px;border-radius:14px;padding:8px;font-weight:700;border:2px solid #d8c98f;background:#fffaf0;color:#14502f}
+.vault-page{padding:12px 14px 80px}
+.v-total{background:linear-gradient(160deg,#1d4a33,#0f2a1d);border:3px solid #c9a640;border-radius:24px;padding:18px;text-align:center;color:#f6e7b0;box-shadow:0 8px 22px #0003;margin-bottom:12px}
+.v-total small{display:block;font-weight:700;opacity:.85;letter-spacing:1px;text-transform:uppercase;font-size:12px}.v-total strong{display:block;font-size:34px;margin:6px 0;color:#fff7d6}.v-total span{font-size:12px;opacity:.75}
+.v-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.v-tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:18px;border:2px solid #e3dcc0;background:#fffaf0;color:#14502f}
+.v-tab i{font-style:normal;font-size:24px}.v-tab b{font-size:14px}.v-tab span{font-size:11.5px;font-weight:700;opacity:.8}
+.v-tab.on{background:#14502f;color:#f6e7b0;border-color:#c9a640}
+.v-card{background:#fff;border:2px solid #e8dfb8;border-radius:22px;padding:14px;margin-bottom:12px;box-shadow:0 4px 12px #0001}
+.v-ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#14502f}.v-ch b{font-size:16px}.v-ch small{color:#7a8a80;font-weight:600;font-size:12px;margin-inline-start:4px}
+.v-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.v-mini{padding:8px 12px;border-radius:14px;border:2px solid #d8c98f;background:#fffaf0;color:#14502f;font-weight:800;font-size:13px}.v-mini.on{background:#14502f;color:#f6e7b0;border-color:#14502f}
+.v-seg{display:flex;gap:6px;margin:6px 0 10px}.v-seg button{flex:1;padding:9px 6px;border-radius:14px;border:2px solid #e3dcc0;background:#fffaf0;color:#14502f;font-weight:800;font-size:13px}.v-seg button.on{background:#14502f;color:#f6e7b0;border-color:#c9a640}
+.v-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.v-prices label{font-size:12px;font-weight:800;color:#14502f}.v-prices label small{display:block;font-weight:600;color:#7a8a80}.v-prices input{width:100%;margin-top:4px}
+.v-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #efe8cc}.v-row>div:first-child{flex:1;min-width:0}.v-row b{display:block;color:#1f3a2c;font-size:14px}.v-row small{color:#7a8a80;font-size:12px}
+.v-row.sm b{font-size:13px}.v-amt{text-align:end}.v-amt b{color:#14502f}.v-amt.neg b{color:#c0392b}.v-amt.pos b{color:#2f7a3a}
+.v-del{border:0;background:#f7ecec;border-radius:12px;width:34px;height:34px;color:#c0392b;font-size:15px}
+.v-sum{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #efe8cc;color:#33473b;font-weight:700;font-size:14px}.v-sum b{color:#14502f}.v-sum.sel{background:#fbf5dc;border-radius:10px;padding-inline:8px}.v-sum.tot{border-top:2px solid #c9a640;font-size:15.5px}.v-sum.gain b{color:#2f7a3a}.v-sum.loss b{color:#c0392b}
+.v-sub{margin-top:8px;font-weight:800;color:#14502f;font-size:13px;opacity:.8}
+.v-bal{font-size:26px;font-weight:800;color:#14502f;margin:2px 0}.v-eq{display:block;color:#7a8a80;font-weight:700;margin-bottom:6px}
+.v-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}.v-three label{font-size:12px;font-weight:800;color:#14502f}.v-three input{width:100%;margin-top:4px}
+.v-hist{margin-top:6px}.v-empty{text-align:center;padding:20px}
+.two-seg{margin-top:0}
+.v-ch{flex-wrap:wrap}.vault-top select{max-width:90px}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -1498,6 +1728,7 @@ function bind(){
   qs('#dueAll').onchange=e=>{const on=e.target.checked;dueItems.forEach(it=>{if(it.paid!==on)applyDue(it,on,true);});const y=window.scrollY;save();render();window.scrollTo(0,y);};
   document.querySelectorAll('[data-dueopen]').forEach(b=>b.onclick=()=>{const it=dueItems[Number(b.dataset.dueopen)];if(it)openModal({type:'item',kind:it.kind,id:it.id,date:it.date||undefined});});}
  qs('#openSettings').onclick=()=>{settingsScroll=window.scrollY;settingsOpen=true;try{history.pushState({l:'s'},'')}catch{}render();window.scrollTo(0,0);};
+ qs('#openVault').onclick=openVault;
  qs('#openIncome').onclick=()=>openModal({type:'income'});
  {const os=document.querySelector('#openSpend');if(os)os.onclick=e=>{e.stopPropagation();openSpend();};const wg=document.querySelector('#wbGo');if(wg)wg.onclick=()=>openSpend();const sw=document.querySelector('#mcSwap');if(sw)sw.onclick=e=>{e.stopPropagation();state.sideCard=state.sideCard==='quote'?'due':'quote';save();render();};const mq=document.querySelector('#mqGo');if(mq)mq.onclick=()=>{quoteShift++;const q=QUOTES[quoteIdx()],pp=document.querySelector('#mqP');if(pp)pp.textContent=state.language==='ar'?q[1]:q[0];};const dg=document.querySelector('#duGo');if(dg)dg.onclick=()=>{const el=document.querySelector('.due-panel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else openSpend();};}
  document.querySelectorAll('[data-opensec]').forEach(b=>b.onclick=()=>openSection(b.dataset.opensec));
@@ -1848,6 +2079,16 @@ async function exportExcelRaw(){
    [t('Paid on','تاريخ السداد'),t('Type','النوع'),t('Name','الاسم'),t('Due date','تاريخ الاستحقاق'),`${t('Amount','المبلغ')} (${cur})`],
    ...(state.paymentLog||[]).map(x=>[x.paidOn,kindLabel(x.kind),x.name,x.dueDate,r2(x.amount)])
   ],[14,14,24,16,16]);
+  {const v=V(),vc=v.cur;sheet(t('Vault','الخزنة'),[
+   [`${t('Total in vault','إجمالي الخزنة')} (${vc})`,r2(goldTotal()+moneyTotal()+stocksTotal())],
+   [`${t('Gold','الذهب')} (${vc})`,r2(goldTotal())],[`${t('Money','النقود')} (${vc})`,r2(moneyTotal())],[`${t('Stocks','الأسهم')} (${vc})`,r2(stocksTotal())],[],
+   [t('Gold','الذهب'),t('Karat','العيار'),t('Bars','السبائك'),t('Grams each','جرام للسبيكة'),t('Total grams','إجمالي الجرامات'),t('Note','ملاحظة')],
+   ...v.gold.items.map(x=>[t('Gold','الذهب'),x.karat,num(x.bars),num(x.grams),r2(goldGrams(x)),x.note||'']),[],
+   [t('Wallet','المحفظة'),t('Currency','العملة'),t('Date','التاريخ'),t('Amount','المبلغ'),t('From','المصدر')],
+   ...v.wallets.flatMap(w=>(w.entries||[]).map(e=>[w.name,w.cur,e.date,r2(e.amount),e.note||''])),[],
+   [t('Stock','السهم'),t('Symbol','الرمز'),t('Currency','العملة'),t('Shares','الأسهم'),t('Avg buy','متوسط الشراء'),t('Price now','السعر الآن'),t('Value','القيمة')],
+   ...v.stocks.map(x=>[x.name,x.sym||'',x.cur,num(x.qty),r2(x.buy),r2(x.price),r2(stockVal(x))])
+  ],[26,14,14,16,16,16,16]);}
   const fileName=`bostan-orchard-${todayISO()}.xlsx`;
   if(Capacitor.isNativePlatform()){
    const data=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
@@ -2023,7 +2264,9 @@ function inAppBack(){
 try{if(Capacitor.isNativePlatform())CapApp.addListener('backButton',()=>inAppBack());}catch{}
 window.addEventListener('popstate',()=>{
  if(pendingPop){pendingPop=false;const f=afterPop;afterPop=[];f.forEach(g=>g());return;}
+ if(vSheetEl){closeVSheet();if(vaultOpen)render();return;}
  if(modalState){closeModal();return;}
+ if(vaultOpen){vaultOpen=false;render();window.scrollTo(0,vaultScroll);return;}
  if(spendSheet){spendSheet=null;render();return;}
  if(spendOpen&&spendView!=='main'){spendView='main';render();return;}
  if(spendOpen){spendOpen=false;render();window.scrollTo(0,spendScroll);return;}
