@@ -41,7 +41,7 @@ let driveSyncTimer=null;
 let driveSyncBusy=false;
 const DEVICE_KEY='my-money-manager-device-id';
 const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=`device-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;localStorage.setItem(DEVICE_KEY,id);}return id;};
-const save=()=>{state._updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(state));void syncMonthlyReminder(false);scheduleDriveSync();};
+const save=()=>{state._updatedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(state));void syncMonthlyReminder(false);syncDueSoon();scheduleDriveSync();};
 const num=v=>Math.max(0,Number(v)||0);
 let moneyReveal=false;
 const withReveal=fn=>{const o=moneyReveal;moneyReveal=true;try{return fn();}finally{moneyReveal=o;}};
@@ -179,9 +179,9 @@ function historyBody(){
 }
 const walletLogo=`<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="mmmW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc83d"/><stop offset="1" stop-color="#f08a00"/></linearGradient><linearGradient id="mmmC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f4ecd0"/></linearGradient></defs><g transform="rotate(-9 32 22)"><rect x="12" y="6" width="38" height="25" rx="5" fill="url(#mmmC)"/><rect x="17" y="12" width="13" height="4.5" rx="2.2" fill="#b8893a"/><rect x="17" y="20" width="22" height="3" rx="1.5" fill="#d9bd6a"/></g><rect x="5" y="20" width="54" height="37" rx="10" fill="url(#mmmW)"/><path d="M5 30c0-5.5 4.5-10 10-10h34a10 10 0 0 1 10 10v2H5z" fill="#ffffff" opacity=".18"/><path d="M40 33h19v15H40a7.5 7.5 0 0 1 0-15z" fill="#ffe08a"/><circle cx="45.5" cy="40.5" r="3.4" fill="#fff"/><circle cx="45.5" cy="40.5" r="1.4" fill="#f08a00"/></svg>`;
 function roundPanel(){const st=roundStep(),lab=x=>x===10?t('Nearest 10','لأقرب 10'):x===5?t('Nearest 5','لأقرب 5'):t('Nearest whole number','لأقرب عدد صحيح');return foldPanel('round','🔢',t('Rounding','التقريب'),lab(st),`<div class="seg-tabs round-opts">${[10,5,1].map(x=>`<button type="button" data-round="${x}" class="${st===x?'on':''}">${x===1?t('Whole number','عدد صحيح'):x}</button>`).join('')}</div><div class="hint">${t('Round every amount shown to the nearest 10, 5 or whole number. With 10 or 5, amounts above 0 never show as 0.','تقريب كل المبالغ المعروضة لأقرب 10 أو 5 أو عدد صحيح. مع 10 أو 5 لا تظهر المبالغ الأكبر من صفر كصفر.')}</div>`);}
-function reminderPanel(){return foldPanel('reminder','🔔',t('Monthly transfer reminder','تذكير التحويل الشهري'),state.monthlyReminderEnabled?`${t('On','مفعل')} · ${esc(state.monthlyReminderTime||'09:00')}`:t('Off','متوقف'),`<label class="reminder-setting"><span>${t('Enable monthly notification','تفعيل إشعار شهري')}</span><input id="monthlyReminderEnabled" type="checkbox" ${state.monthlyReminderEnabled?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="monthlyReminderTime" type="time" value="${esc(state.monthlyReminderTime||'09:00')}"></label><div class="hint">${t('Scheduled for the 1st day of every month. The amount is refreshed whenever you update the app. Android notification permission is required.','مجدول لليوم الأول من كل شهر. يتم تحديث المبلغ عند تعديل بيانات التطبيق. يلزم السماح بإشعارات Android.')}</div>`);}
+function reminderBody(){return `<label class="reminder-setting"><span>${t('Enable monthly notification','تفعيل إشعار شهري')}</span><input id="monthlyReminderEnabled" type="checkbox" ${state.monthlyReminderEnabled?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="monthlyReminderTime" type="time" value="${esc(state.monthlyReminderTime||'09:00')}"></label><div class="hint">${t('Scheduled for the 1st day of every month. The amount is refreshed whenever you update the app. Android notification permission is required.','مجدول لليوم الأول من كل شهر. يتم تحديث المبلغ عند تعديل بيانات التطبيق. يلزم السماح بإشعارات Android.')}</div>`;}
 function drivePanel(){return foldPanel('drive','☁',t('Google Drive sync','مزامنة Google Drive'),state.googleDriveConnected?t('Connected','متصل'):t('Not connected','غير متصل'),`<div class="drive-status"><span class="drive-dot ${state.googleDriveConnected?'connected':''}"></span><span>${state.googleDriveConnected?`${t('Connected as','متصل باسم')} ${esc(state.googleDriveEmail||'Google account')}`:t('Not connected','غير متصل')}</span></div><details class="adv-settings"><summary>${t('Advanced','متقدم')}</summary><label>${t('Google Web OAuth Client ID','معرّف عميل OAuth للويب من Google')}<input id="googleDriveClientId" type="text" autocomplete="off" placeholder="123456789-abc.apps.googleusercontent.com" value="${esc(state.googleDriveClientId||'')}"></label><div class="hint">${t('Already filled in. Change it only if you use your own Google Cloud project. Never enter a client secret here.','معبأ مسبقًا. غيّره فقط إذا كنت تستخدم مشروع Google Cloud الخاص بك. لا تدخل سرّ العميل هنا.')}</div></details><div class="hint">${t('Tap Connect, choose your Google account, and allow access. Your data is saved in a private app folder in your own Google Drive.','اضغط ربط واختر حساب Google الخاص بك ثم اسمح بالوصول. تُحفظ بياناتك في مجلد خاص بالتطبيق داخل Google Drive الخاص بك.')}</div><div class="hero-actions drive-actions"><button class="primary" id="connectGoogleDrive">${state.googleDriveConnected?t('Reconnect Google','إعادة الاتصال بـ Google'):t('Connect Google Drive','ربط Google Drive')}</button><button class="add" id="syncGoogleDrive" ${state.googleDriveConnected?'':'disabled'}>${t('Sync now','مزامنة الآن')}</button>${state.googleDriveConnected?`<button class="danger-outline" id="disconnectGoogleDrive">${t('Disconnect','قطع الاتصال')}</button>`:''}</div><p class="hint" id="driveSyncInfo">${state.googleDriveLastSync?`${t('Last successful sync','آخر مزامنة ناجحة')}: ${esc(state.googleDriveLastSync)}`:t('After connecting, the app syncs when opened, resumed, and after you make changes.','بعد الربط، تتم المزامنة عند فتح التطبيق والعودة إليه وبعد إجراء التغييرات.')}</p>`,'drive-panel');}
-function backupPanel(){return foldPanel('backup','💾',t('Backup & restore','النسخ الاحتياطي والاستعادة'),t('Export · Import','تصدير · استيراد'),`<div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="exportExcel">📊 ${t('Export Excel','تصدير Excel')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>`);}
+function backupPanel(){return foldPanel('backup','💾',t('Backup & restore','النسخ الاحتياطي والاستعادة'),t('Export · Import','تصدير · استيراد'),`<div class="hero-actions"><button class="add" id="exportData">↓ ${t('Export backup','تصدير نسخة')}</button><button class="add" id="exportExcel">📊 ${t('Export Excel','تصدير Excel')}</button><button class="add" id="exportPdf">📄 ${t('Export PDF','تصدير PDF')}</button><button class="add" id="importButton">↑ ${t('Import backup','استيراد نسخة')}</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>`);}
 function billsPanel(){return foldPanel('bills','🧾',`${t('Bills & payment schedule','الفواتير ومواعيد السداد')}`,money(billMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addBill">＋ ${t('Add bill','إضافة فاتورة')}</button></div>${listToggle('bills',state.bills.length)}<div id="billList" ${listOpen('bills')?'':'hidden'}>${state.bills.map(b=>billCard(b)).join('')||`<p class="empty">${t('No bills added yet.','لم تتم إضافة فواتير بعد.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(billMonthly())}</strong></div><div class="hint formula-note">${t('Enter the yearly total and how often you pay. Each payment = yearly total ÷ payments per year. Monthly saving = yearly total ÷ 12.','أدخل الإجمالي السنوي وعدد مرات السداد. قيمة الدفعة = الإجمالي السنوي ÷ عدد الدفعات في السنة. الادخار الشهري = الإجمالي السنوي ÷ 12.')}</div>`);}
 function installmentsPanel(){return foldPanel('installments','💳',`${t('Monthly installments','الأقساط الشهرية')}`,money(installmentMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addInstallment">＋ ${t('Add installment','إضافة قسط')}</button></div>${listToggle('installments',state.installments.length)}<div id="installmentList" ${listOpen('installments')?'':'hidden'}>${state.installments.map(b=>installmentCard(b)).join('')||`<p class="empty">${t('No installments added yet.','لا توجد أقساط مضافة.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(installmentMonthly())}</strong></div><div class="hint formula-note">${t('Enter the monthly payment, the number of months and the first payment date. Switch each payment to paid when you pay it.','أدخل القسط الشهري وعدد الأشهر وتاريخ أول دفعة. فعّل مفتاح كل دفعة عند سدادها.')}</div>`);}
 function emergencyPanel(){return foldPanel('emergency','🛟',`${t('Emergency savings','مدخرات الطوارئ')}`,money(emergencyMonthly()),`<p class="hint">${t('Build a safety fund for unexpected expenses.','كوّن صندوقًا للمصروفات غير المتوقعة.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="emergencyMonthly" type="number" min="0" value="${state.emergencyMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="emergencyYearly" type="number" min="0" value="${state.emergencyYearly}"></label></div><div class="hint">${t('Emergency fund monthly allocation','مخصص الطوارئ الشهري')}: <b>${money(emergencyMonthly())}</b></div>${accountPicker(state.emergencyAccountId,'data-acct-emergency')}`);}
@@ -227,7 +227,7 @@ function renderCore(){
  <header class="top main-top"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center">${ar?`<div class="ar-title">بستان</div><div class="ar-en">BOSTAN</div><div class="orn"><i></i><b></b><i></i></div><div class="ar-banner">مدير الأموال</div>`:`<div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div>`}<p>${t('Small steps today, big changes tomorrow.','خطوات صغيرة اليوم، تغيير كبير غدًا')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
  <main>
   ${homeOrder().map(k=>HC[k]||'').join('')}
-  <section class="footer-actions"><button class="primary wide" id="recordTransfer2">${t('Record transfer','تسجيل التحويل')}</button><button class="danger-outline" id="reset">${t('Reset all app data','إعادة ضبط بيانات التطبيق')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
+  <section class="footer-actions"><button class="to-top" id="toTop" aria-label="${t('Back to top','للأعلى')}">↑ ${t('Back to top','للأعلى')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
  </main>`; bind();
 }
 const pencilSvg='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
@@ -290,8 +290,9 @@ function paymentsBody(){
  const list=(state.paymentLog||[]).slice().reverse().filter(x=>historyFilter==='all'||x.kind===historyFilter);
  const total=list.reduce((a,x)=>a+num(x.amount),0);
  const pill=(k,label)=>`<button class="pill ${historyFilter===k?'active':''}" data-hfilter="${k}">${label}</button>`;
- return `${listToggle('payments',(state.paymentLog||[]).length,false)}<div ${listOpen('payments',false)?'':'hidden'}><div class="pill-row">${pill('all',t('All','الكل'))}${pill('bill',t('Bills','الفواتير'))}${pill('installment',t('Installments','الأقساط'))}${pill('subscription',t('Subscriptions','الاشتراكات'))}</div>${list.length?`${listToggle('payments',list.length,false)}<div ${listOpen('payments',false)?'':'hidden'}><div class="history">${list.slice(0,100).map(x=>`<div class="history-row"><span>${kindIcon(x.kind)} ${esc(x.name)}<small>${kindLabel(x.kind)} · ${t('due','الاستحقاق')} ${esc(x.dueDate)} · ${t('paid on','دُفعت في')} ${esc(x.paidOn)}</small></span><b>${money(x.amount)}</b></div>`).join('')}</div><div class="hint">${t('Total paid','إجمالي المدفوع')}: <b>${money(total)}</b></div></div>`:`<p class="empty">${t('No payments recorded yet.','لا توجد مدفوعات مسجلة بعد.')}</p>`}</div>`;
+ return `${listToggle('payments',(state.paymentLog||[]).length,false)}<div ${listOpen('payments',false)?'':'hidden'}><div class="pill-row">${pill('all',t('All','الكل'))}${pill('bill',t('Bills','الفواتير'))}${pill('installment',t('Installments','الأقساط'))}${pill('subscription',t('Subscriptions','الاشتراكات'))}</div>${list.length?`${listToggle('payments',list.length,false)}<div ${listOpen('payments',false)?'':'hidden'}><div class="history">${histSorted(list.slice(0,100)).map(x=>x==='SEP'?'<div class="hist-sep"></div>':`<div class="history-row"><span>${kindIcon(x.kind)} ${esc(x.name)}<small>${kindLabel(x.kind)} · ${t('due','الاستحقاق')} ${esc(x.dueDate)} · ${t('paid on','دُفعت في')} ${esc(x.paidOn)}</small></span><b>${money(x.amount)}</b></div>`).join('')}</div><div class="hint">${t('Total paid','إجمالي المدفوع')}: <b>${money(total)}</b></div></div>`:`<p class="empty">${t('No payments recorded yet.','لا توجد مدفوعات مسجلة بعد.')}</p>`}</div>`;
 }
+function histSorted(list){const mk=todayISO().slice(0,7),cu=list.filter(x=>String(x.dueDate).slice(0,7)===mk),rest=list.filter(x=>String(x.dueDate).slice(0,7)!==mk);return cu.length&&rest.length?[...cu,'SEP',...rest]:[...cu,...rest];}
 function historyCard(){
  const tab=uiGet('histab','transfers'),nT=state.history.length,nP=(state.paymentLog||[]).length;
  return `<section class="panel"><div class="section-head"><div><h2>🧾 ${t('History','السجل')}</h2><p>${t('Transfers you confirm and bills or installments you mark as paid.','التحويلات التي تؤكدها والفواتير أو الأقساط التي تحددها كمدفوعة.')}</p></div></div><div class="seg-tabs"><button class="${tab==='transfers'?'on':''}" data-histab="transfers">${t('Transfers','التحويلات')} (${nT})</button><button class="${tab==='payments'?'on':''}" data-histab="payments">${t('Payments','المدفوعات')} (${nP})</button></div>${tab==='transfers'?historyBody():paymentsBody()}</section>`;
@@ -735,11 +736,12 @@ const HOME_KEYS=['greet','hero','sum','water','quote','accounts','due','overview
 const homeOrder=()=>{const o=(state.homeOrder||[]).filter(k=>HOME_KEYS.includes(k));HOME_KEYS.forEach(k=>{if(!o.includes(k))o.push(k);});return o;};
 function homeArrangePanel(){const o=homeOrder(),N={greet:t('Greeting','التحية'),hero:t('Monthly transfer','التحويل الشهري'),sum:t('Available to spend & salary','المتاح للصرف والراتب'),water:t('Water card','بطاقة الماء'),quote:t('Quote of the day','اقتباس اليوم'),accounts:t('Account totals','إجمالي الحسابات'),due:t('Due this month','المستحق هذا الشهر'),overview:t('Transfer details','تفاصيل التحويل'),commit:t('Commitments','الالتزامات'),history:t('History','السجل')};
  return foldPanel('harrange','🧩',t('Arrange home cards','ترتيب بطاقات الرئيسية'),`${o.length} ${t('cards','بطاقات')}`,`<p class="hint">${t('Move cards up or down to set their position on the home screen.','حرّك البطاقات لأعلى أو لأسفل لتحديد مكانها في الشاشة الرئيسية.')}</p>${o.map((k,i)=>`<div class="cfg-row hrow"><span>${N[k]}</span><span class="cfg-ar"><button type="button" data-hup="${i}" data-d="-1" ${i?'':'disabled'}>↑</button><button type="button" data-hup="${i}" data-d="1" ${i<o.length-1?'':'disabled'}>↓</button></span></div>`).join('')}<button type="button" class="sp-cancel" id="hReset">${t('Reset order','إعادة الترتيب')}</button>`);}
+function resetPanel(){return `<section class="panel reset-panel"><button class="danger-outline" id="reset">${t('Reset all app data','إعادة ضبط بيانات التطبيق')}</button></section>`;}
 function aboutPanel(){return `<section class="panel about-panel"><div class="about-h">ℹ️ ${t('About','عن التطبيق')}</div><div class="about-r"><small>${t('Made by','صنع بواسطة')}</small><b>Abdelrahman Galhoum</b></div><div class="about-r"><small>${t('For contact','للتواصل')}</small><a href="mailto:galhoum21@gmail.com">galhoum21@gmail.com</a></div></section>`;}
 function sidePanel(){const q=state.sideCard==='quote';return foldPanel('side','🧩',t('Home side card','البطاقة الجانبية'),q?t('Daily quote','اقتباس اليوم'):t('Due this month','المستحق هذا الشهر'),`<p class="hint">${t('Choose what appears next to the water card on the home screen.','اختر ما يظهر بجانب بطاقة الماء في الشاشة الرئيسية.')}</p><div class="chips"><button type="button" class="chip ${q?'':'on'}" data-side="due">🗓 ${t('Due this month','المستحق هذا الشهر')}</button><button type="button" class="chip ${q?'on':''}" data-side="quote">💬 ${t('Daily quote','اقتباس اليوم')}</button></div>`);}
 function renderSettings(){
  const ar=state.language==='ar';document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
- document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${namePanel()}${sidePanel()}${homeArrangePanel()}${spendPanel()}${roundPanel()}${reminderPanel()}${quoteNotifPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}${aboutPanel()}</main>`;
+ document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${namePanel()}${sidePanel()}${homeArrangePanel()}${spendPanel()}${roundPanel()}${notifPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}${resetPanel()}${aboutPanel()}</main>`;
  {const ni=qs('#userNameInput');ni.onchange=()=>{state.userName=ni.value.trim().slice(0,40);save();};}
  bindSpendSettings();
  document.querySelectorAll('[data-hup]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.hup),j=i+Number(b.dataset.d),o=homeOrder();if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];state.homeOrder=o;uiSet('fold:harrange',true);save();render();});
@@ -765,12 +767,13 @@ function incomeModalBody(){
  <div class="total-line"><span>${t('Total income this month','إجمالي الدخل هذا الشهر')}</span><strong>${money(incomeTotal())}</strong></div>
  <button class="add wide" id="mDone">${t('Done','تم')}</button>`;
 }
+function acctSorted(items){const dk=new Set(dueThisMonth().map(d=>d.kind+':'+d.id)),a=items.filter(i=>dk.has(i[2]+':'+i[3])||i[4]),b=items.filter(i=>!(dk.has(i[2]+':'+i[3])||i[4]));return a.length&&b.length?[...a,'SEP',...b]:[...a,...b];}
 function accountModalBody(key){
  const at=accountTotals(),e=key==='none'?at.none:at.rows.find(r=>String(r.account.id)===String(key));
  if(!e)return `<div class="modal-head"><h3>🏦</h3><button class="modal-x" id="mClose">×</button></div>`;
  const name=e.account?esc(e.account.name):t('Not assigned','غير محدد');
  return `<div class="modal-head"><h3>🏦 ${name}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div><p class="hint">${monthName()} · ${t('Tap an item to see its details','اضغط على أي بند لعرض تفاصيله')}</p>
- <table class="modal-table"><thead><tr><th>${t('Item','البند')}</th><th>${t('Amount','المبلغ')}</th></tr></thead><tbody>${e.items.length?e.items.map(i=>`<tr class="tap-row ${i[4]?'row-paid':''}" data-item="${i[2]}:${i[3]}"><td>${esc(i[0])}${i[4]?` <span class="paid-tag">✓ ${t('Paid','مدفوع')} · ${esc(monthName().split(' ')[0])}</span>`:''}</td><td>${money(i[1])}<span class="row-chev">›</span></td></tr>`).join(''):`<tr><td colspan="2" class="empty">${t('Nothing to transfer','لا شيء للتحويل')}</td></tr>`}</tbody><tfoot><tr><td>${t('Total','الإجمالي')}</td><td>${money(e.total)}</td></tr></tfoot></table>
+ <table class="modal-table"><thead><tr><th>${t('Item','البند')}</th><th>${t('Amount','المبلغ')}</th></tr></thead><tbody>${e.items.length?acctSorted(e.items).map(i=>i==='SEP'?'<tr class="acct-sep"><td colspan="2"></td></tr>':`<tr class="tap-row ${i[4]?'row-paid':''}" data-item="${i[2]}:${i[3]}"><td>${esc(i[0])}${i[4]?` <span class="paid-tag">✓ ${t('Paid','مدفوع')} · ${esc(monthName().split(' ')[0])}</span>`:''}</td><td>${money(i[1])}<span class="row-chev">›</span></td></tr>`).join(''):`<tr><td colspan="2" class="empty">${t('Nothing to transfer','لا شيء للتحويل')}</td></tr>`}</tbody><tfoot><tr><td>${t('Total','الإجمالي')}</td><td>${money(e.total)}</td></tr></tfoot></table>
  <button class="add wide" id="mDone">${t('Close','إغلاق')}</button>`;
 }
 function showModal(){
@@ -1025,6 +1028,9 @@ body.fab-on #app>main{padding-bottom:100px}
 .about-panel{text-align:center}.about-h{font-weight:800;color:#14502f;font-size:16px;margin-bottom:8px}.about-r{display:flex;flex-direction:column;gap:2px;margin:8px 0}.about-r small{color:#8a948e;font-size:12px}.about-r b{font-size:17px;color:#24602c}.about-r a{color:#16845f;font-weight:700;font-size:15px;text-decoration:underline}
 .paid-tag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:10px;background:#e3f4df;color:#2f7a3a;font-size:11px;font-weight:800;white-space:nowrap}.row-paid td:first-child{color:#2f7a3a}
 .paid-on{display:block;font-size:11px;color:#6b8a72;font-weight:600;margin-top:1px}.late{font-style:normal;color:#c0392b;font-weight:800;margin-inline-start:4px;white-space:nowrap}
+.hist-sep{height:5px;background:#14502f;border-radius:3px;margin:12px 0}.to-top{display:block;margin:0 auto 14px;padding:12px 26px;border-radius:26px;border:2px solid #14502f;background:#fff;color:#14502f;font-weight:800;font-size:15px}.reset-panel{padding:14px}.reset-panel .danger-outline{width:100%}
+.acct-sep td{padding:0!important;height:5px;background:#14502f;border:0}
+.notif-sec{padding:12px 0;border-top:1px solid #e3dcc0}.notif-sec:first-child{border-top:0;padding-top:0}.notif-sec h4{margin:0 0 8px;color:#14502f;font-size:15px}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -1568,8 +1574,10 @@ document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id
  document.querySelectorAll('[data-round]').forEach(b=>b.onclick=()=>{state.roundStep=Number(b.dataset.round);save();render();});
  qs('#monthlyReminderEnabled').onchange=e=>{state.monthlyReminderEnabled=e.target.checked;save();if(state.monthlyReminderEnabled)void syncMonthlyReminder(true);};
  qs('#monthlyReminderTime').onchange=e=>{state.monthlyReminderTime=e.target.value||'09:00';save()};
- {const qe=document.querySelector('#qnEnabled');if(qe)qe.onchange=()=>{state.quoteNotif=qe.checked;save();void syncQuoteReminder(true);};document.querySelectorAll('[data-qnc]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.qnc);state.quoteNotifCount=n;state.quoteNotifTimes=QN_PRE[n].slice();save();void syncQuoteReminder(true);uiSet('fold:quotenotif',true);render();});document.querySelectorAll('.qnTime').forEach(inp=>inp.onchange=()=>{const a=qnTimes();a[Number(inp.dataset.qn)]=inp.value||a[Number(inp.dataset.qn)];state.quoteNotifTimes=a;save();void syncQuoteReminder(true);});}
- qs('#exportData').onclick=exportBackup;qs('#exportExcel').onclick=exportExcel;qs('#importButton').onclick=()=>qs('#importFile').click();qs('#importFile').onchange=importBackup;
+ {const de=document.querySelector('#dnEnabled');if(de)de.onchange=()=>{state.dueNotif=de.checked;save();void syncDueReminders(true);};const dt=document.querySelector('#dnTime');if(dt)dt.onchange=()=>{state.dueNotifTime=dt.value||'09:00';save();void syncDueReminders(true);};}
+ {const qe=document.querySelector('#qnEnabled');if(qe)qe.onchange=()=>{state.quoteNotif=qe.checked;save();void syncQuoteReminder(true);};document.querySelectorAll('[data-qnc]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.qnc);state.quoteNotifCount=n;state.quoteNotifTimes=QN_PRE[n].slice();save();void syncQuoteReminder(true);uiSet('fold:notifs',true);render();});document.querySelectorAll('.qnTime').forEach(inp=>inp.onchange=()=>{const a=qnTimes();a[Number(inp.dataset.qn)]=inp.value||a[Number(inp.dataset.qn)];state.quoteNotifTimes=a;save();void syncQuoteReminder(true);});}
+ qs('#exportData').onclick=exportBackup;qs('#exportExcel').onclick=exportExcel;qs('#exportPdf').onclick=exportPdf;qs('#importButton').onclick=()=>qs('#importFile').click();qs('#importFile').onchange=importBackup;
+ qs('#toTop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
  qs('#reset').onclick=()=>{if(confirm(t('Delete all saved bills, goals, balances and transfer history from this device?','هل تريد حذف جميع الفواتير والأهداف والأرصدة وسجل التحويلات من هذا الجهاز؟'))){state=migrate();save();render()}};
 }
 function toggleBillPaid(b,date,checked,quiet){const row=billSchedule(b).find(r=>r.date===date);if(!row)return;b.paid=b.paid||{};
@@ -1803,6 +1811,62 @@ async function exportExcelRaw(){
   }else{XLSX.writeFile(wb,fileName);}
  }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('Excel export failed','فشل تصدير Excel')}: ${error?.message||error}`);}
 }
+async function exportPdf(){const o=moneyReveal;moneyReveal=true;try{await exportPdfRaw();}finally{moneyReveal=o;}}
+async function exportPdfRaw(){
+ try{
+  const ar=state.language==='ar',W=1240,H=1754,M=84,L=ar?W-M:M,R=ar?M:W-M,aS=ar?'right':'left',aE=ar?'left':'right',cur=state.currency;
+  const FONT='"Noto Sans Arabic","Segoe UI",Roboto,"Noto Sans",Arial,sans-serif',pages=[];
+  let cv,x,y;
+  const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.direction=ar?'rtl':'ltr';x.textBaseline='alphabetic';y=M;pages.push(cv);};
+  const need=h=>{if(y+h>H-M-40)newPage();};
+  const font=(sz,b)=>{x.font=`${b?700:400} ${sz}px ${FONT}`;};
+  const fit=(s,maxW)=>{s=String(s==null?'':s);if(x.measureText(s).width<=maxW)return s;while(s.length>1&&x.measureText(s+'…').width>maxW)s=s.slice(0,-1);return s+'…';};
+  const title=s=>{need(110);y+=24;font(32,true);x.fillStyle='#14502f';x.textAlign=aS;x.fillText(s,L,y+30);y+=46;x.fillStyle='#c9b36b';x.fillRect(M,y,W-2*M,3);y+=20;};
+  const line=(l,r,o={})=>{const sz=o.sz||25,ind=o.ind||0;need(sz*1.5+(o.sub?sz:0)+6);font(sz,o.bold);x.textAlign=aE;x.fillStyle=o.rcolor||'#14502f';x.fillText(r==null?'':String(r),R,y+sz);const rw=x.measureText(String(r==null?'':r)).width;x.textAlign=aS;x.fillStyle=o.color||'#1f3a2c';x.fillText(fit(l,W-2*M-rw-50-ind),L+(ar?-ind:ind),y+sz);y+=sz*1.45;if(o.sub){font(sz-6,false);x.textAlign=aS;x.fillStyle=o.subColor||'#7a8a80';x.fillText(fit(o.sub,W-2*M-ind),L+(ar?-ind:ind),y+sz-6);y+=(sz-6)*1.5;}y+=4;};
+  const rule=(w,col)=>{need(24);y+=6;x.fillStyle=col||'#e3dcc0';x.fillRect(M,y,W-2*M,w);y+=w+12;};
+  const r2=n=>Math.round((Number(n)||0)*100)/100,mk=todayISO().slice(0,7);
+  newPage();
+  font(46,true);x.fillStyle='#14502f';x.textAlign=aS;x.fillText(t('Bostan Orchard · Money Manager','بستان · مدير الأموال'),L,y+44);y+=66;
+  font(26,false);x.fillStyle='#7a8a80';x.fillText(`${monthName()} · ${t('Exported','تاريخ التصدير')} ${todayISO()}${state.userName?' · '+state.userName:''}`,L,y+24);y+=40;
+  title(t('Summary','الملخص'));
+  [[t('Monthly salary','الراتب الشهري'),state.salary],[t('Extra income this month','دخل إضافي هذا الشهر'),extraIncomeTotal()],[t('Bills reserve (monthly)','مخصص الفواتير (شهريًا)'),billMonthly()],[t('Installments (monthly)','الأقساط (شهريًا)'),installmentMonthly()],[t('Subscriptions (monthly)','الاشتراكات (شهريًا)'),subscriptionMonthly()],[t('Debts (monthly)','الديون (شهريًا)'),debtMonthly()],[t('Emergency fund (monthly)','صندوق الطوارئ (شهريًا)'),emergencyMonthly()],[t('Extra savings (monthly)','ادخار إضافي (شهريًا)'),extraMonthly()]].forEach(a=>line(a[0],money(r2(a[1]))));
+  rule(3,'#14502f');line(t('TOTAL MONTHLY TRANSFER','إجمالي التحويل الشهري'),money(totalTransfer()),{bold:true,sz:28});line(t('Available to spend','المتاح للصرف'),money(spendable()),{bold:true,sz:28,rcolor:'#16845f'});
+  title(t('Total to transfer to each account','إجمالي التحويل لكل حساب'));
+  {const at=accountTotals(),rows=at.rows.concat(at.none.items.length?[at.none]:[]);
+   rows.forEach((e,k)=>{if(k)rule(1);line(`${e.account?e.account.name:t('Not assigned','غير محدد')}`,money(e.total),{bold:true,sz:27});e.items.forEach(i=>line(i[0],money(i[1]),{sz:23,ind:30,color:i[4]?'#2f7a3a':'#33473b',sub:i[4]?`✓ ${t('Paid','مدفوع')} · ${monthName().split(' ')[0]}`:'',subColor:'#2f7a3a'}));});}
+  title(`${t('Due this month','المستحق هذا الشهر')} · ${monthName()}`);
+  {const dues=dueThisMonth().slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+   if(!dues.length)line(t('Nothing due this month.','لا شيء مستحق هذا الشهر.'),'');
+   dues.forEach(d=>{const po=d.paid?paidOnOf(d.id,d.date||mk):'',late=d.paid?dayDiff(d.date,po):Math.max(0,dayDiff(d.date,todayISO()));let sub=`${kindLabel(d.kind)} · ${d.date||t('Monthly','شهري')}`;if(d.paid)sub+=` · ✓ ${t('Paid on','دُفع في')} ${po}`+(late>0?` · ${late} ${t('days late','أيام تأخير')}`:'');else sub+=late>0?` · ${t('Overdue','متأخرة')} ${late} ${t('days','أيام')}`:` · ${t('Not paid yet','لم يُدفع بعد')}`;line(d.name,money(d.amount),{sz:24,sub,subColor:late>0?'#c0392b':(d.paid?'#2f7a3a':'#7a8a80')});});}
+  title(t('Payments history','سجل المدفوعات'));
+  {const all=(state.paymentLog||[]).slice().reverse().slice(0,120),cu=all.filter(p=>String(p.dueDate).slice(0,7)===mk),rest=all.filter(p=>String(p.dueDate).slice(0,7)!==mk);
+   if(!all.length)line(t('No payments recorded yet.','لا توجد مدفوعات مسجلة بعد.'),'');
+   const row=p=>{const lt=dayDiff(p.dueDate,p.paidOn);line(p.name,money(p.amount),{sz:23,sub:`${kindLabel(p.kind)} · ${t('due','الاستحقاق')} ${p.dueDate} · ${t('paid on','دُفعت في')} ${p.paidOn}${lt>0?` · ${lt} ${t('days late','أيام تأخير')}`:''}`,subColor:lt>0?'#c0392b':'#7a8a80'});};
+   cu.forEach(row);if(cu.length&&rest.length)rule(5,'#14502f');rest.forEach(row);}
+  pages.forEach((p,i)=>{const g=p.getContext('2d');g.font=`400 22px ${FONT}`;g.fillStyle='#9aa59d';g.textAlign='center';g.direction='ltr';g.fillText(`${i+1} / ${pages.length}`,W/2,H-50);});
+  const jpgs=pages.map(p=>{const bin=atob(p.toDataURL('image/jpeg',.9).split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return {data:u,w:W,h:H};});
+  const bytes=pdfFromJpegs(jpgs),fileName=`bostan-orchard-${todayISO()}.pdf`;
+  if(Capacitor.isNativePlatform()){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));const saved=await Filesystem.writeFile({path:fileName,data:btoa(s),directory:Directory.Cache});await Share.share({title:fileName,dialogTitle:t('Save or open the PDF file','احفظ ملف PDF أو افتحه'),files:[saved.uri]});}
+  else{const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);}
+ }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('PDF export failed','فشل تصدير PDF')}: ${error?.message||error}`);}
+}
+function pdfFromJpegs(jpgs){
+ const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+ const push=u=>{chunks.push(u);len+=u.length;},str=s=>push(enc.encode(s));
+ const obj=(id,fn)=>{offs[id]=len;str(`${id} 0 obj\n`);fn();str('\nendobj\n');};
+ const n=jpgs.length;
+ str('%PDF-1.4\n');
+ obj(1,()=>str('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>str(`<< /Type /Pages /Count ${n} /Kids [${jpgs.map((_,i)=>`${3+3*i} 0 R`).join(' ')}] >>`));
+ jpgs.forEach((j,i)=>{const p=3+3*i,c=p+1,im=p+2,cs='q 595 0 0 842 0 0 cm /Im0 Do Q';
+  obj(p,()=>str(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${c} 0 R >>`));
+  obj(c,()=>str(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  obj(im,()=>{str(`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.data.length} >>\nstream\n`);push(j.data);str('\nendstream');});});
+ const xr=len,total=3*n+3;str(`xref\n0 ${total}\n0000000000 65535 f \n`);
+ for(let id=1;id<total;id++)str(String(offs[id]).padStart(10,'0')+' 00000 n \n');
+ str(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ const out=new Uint8Array(len);let p=0;chunks.forEach(u=>{out.set(u,p);p+=u.length;});return out;
+}
 async function saveAndShareFile(fileName,data,title){
  const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Cache,encoding:Encoding.UTF8});
  await Share.share({title:fileName,dialogTitle:title,files:[saved.uri]});
@@ -1859,10 +1923,49 @@ async function syncQuoteReminder(requestPermission=false){
   if(list.length)await LocalNotifications.schedule({notifications:list});
  }catch(error){console.warn('Quote reminder could not be scheduled',error);}
 }
-function quoteNotifPanel(){const on=state.quoteNotif!==false,tm=qnTimes();return foldPanel('quotenotif','💬',t('Daily quote notification','إشعار اقتباس اليوم'),on?`${t('On','مفعل')} · ${tm.length}× · ${tm.map(esc).join(' ')}`:t('Off','متوقف'),`<label class="reminder-setting"><span>${t('Send quotes every day','إرسال الاقتباس كل يوم')}</span><input id="qnEnabled" type="checkbox" ${on?'checked':''}></label><p class="hint">${t('How many times per day?','كم مرة في اليوم؟')}</p><div class="chips">${[1,2,3,4,5].map(n=>`<button type="button" class="chip ${tm.length===n?'on':''}" data-qnc="${n}">${n}×</button>`).join('')}</div>${tm.map((x,i)=>`<label>${t('Notification','الإشعار')} ${i+1} (${t('phone local time','توقيت الهاتف')})<input class="qnTime" data-qn="${i}" type="time" value="${esc(x)}"></label>`).join('')}<div class="hint">${t('Each notification has two buttons: Add expense (opens the add-expense screen) and Due payments (opens what is due this month). Scheduled for the next 14 days and refreshed each time you open the app.','في كل إشعار زرّان: إضافة مصروف (يفتح شاشة إضافة المصروف) والمستحقات (يفتح المستحق هذا الشهر). مجدول لـ 14 يومًا ويتجدد كلما فتحت التطبيق.')}</div>`);}
+const DN_IDS=Array.from({length:150},(_,i)=>13000+i);
+function dueEvents(){
+ const today=todayISO(),horizon=addMonths(today,3),out=[];
+ const add=(kind,name,date,amount)=>{if(date>=today&&date<=horizon)out.push({kind,name,date,amount});};
+ state.bills.forEach(b=>{if(!(num(b.annual)>0))return;billSchedule(b).forEach(r=>{if(!r.paid)add('bill',b.name,r.date,r.amount);});});
+ state.installments.forEach(x=>installmentSchedule(x).forEach(r=>{if(!r.paid)add('installment',x.name,r.date,r.amount);}));
+ (state.debts||[]).forEach(x=>{if(isSkipped('debt',x.id))return;debtSchedule(x).forEach(r=>{if(!r.paid)add('debt',x.name,r.date,r.amount);});});
+ (state.subscriptions||[]).forEach(x=>{if(isSkipped('subscription',x.id)||!(num(x.amount)>0))return;const yr=x.period==='yearly',amt=yr?fxConvert(num(x.amount),x.currency||'SAR',state.currency):subscriptionRaw(x);
+  for(let k=0;k<4;k++){const d=addMonths(today.slice(0,7)+'-01',k),mk=d.slice(0,7);if(yr&&Number(x.renewMonth)!==Number(mk.slice(5,7)))continue;if(x.paid&&x.paid[mk])continue;add('subscription',x.name,d,amt);}});
+ return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+async function syncDueReminders(requestPermission=false){
+ if(!Capacitor.isNativePlatform())return;
+ try{
+  const permission=await LocalNotifications.checkPermissions();
+  let display=permission.display;
+  if(display!=='granted'&&requestPermission&&state.dueNotif!==false){const asked=await LocalNotifications.requestPermissions();display=asked.display;}
+  if(display!=='granted')return;
+  await LocalNotifications.cancel({notifications:DN_IDS.map(id=>({id}))});
+  if(state.dueNotif===false)return;
+  try{await LocalNotifications.createChannel({id:'due-payments',name:t('Due payments','المستحقات'),description:t('Reminders when a payment is due','تذكير عند استحقاق دفعة'),importance:4});}catch{}
+  const [h,m]=String(state.dueNotifTime||'09:00').split(':').map(Number),hour=Number.isFinite(h)?h:9,minute=Number.isFinite(m)?m:0,now=new Date(),list=[];let n=0;
+  const icon={bill:'🧾',installment:'💳',debt:'🤝',subscription:'📱'};
+  for(const ev of dueEvents()){
+   const [Y,M,D]=ev.date.split('-').map(Number);
+   [[0,t('is due today','مستحق اليوم')],[1,t('is due tomorrow','مستحق غدًا')]].forEach(([before,txt])=>{
+    if(n>=DN_IDS.length)return;const at=new Date(Y,M-1,D-before,hour,minute,0);if(at<=now)return;
+    list.push({id:DN_IDS[n++],title:`${icon[ev.kind]||'💰'} ${ev.name} ${txt}`,body:`${kindLabel(ev.kind)} · ${money(ev.amount)}`,channelId:'due-payments',schedule:{at,allowWhileIdle:true},extra:{kind:'due-reminder'}});});
+  }
+  if(list.length)await LocalNotifications.schedule({notifications:list});
+ }catch(error){console.warn('Due reminders could not be scheduled',error);}
+}
+let dueSyncTimer=null;const syncDueSoon=()=>{clearTimeout(dueSyncTimer);dueSyncTimer=setTimeout(()=>void syncDueReminders(false),1500);};
+function dueBody(){const on=state.dueNotif!==false;return `<label class="reminder-setting"><span>${t('Notify me when a bill, installment, debt or subscription is due','نبهني عند استحقاق فاتورة أو قسط أو دين أو اشتراك')}</span><input id="dnEnabled" type="checkbox" ${on?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="dnTime" type="time" value="${state.dueNotifTime||'09:00'}"></label><p class="hint">${t('You get one reminder the day before and one on the due day. Paid items are skipped. Subscriptions are reminded on the 1st of their month.','يصلك تذكير قبل يوم من الاستحقاق وآخر في يوم الاستحقاق. البنود المدفوعة لا يصلها تذكير. الاشتراكات تُذكَّر في أول الشهر.')}</p>`;}
+function notifPanel(){
+ const sm=state.monthlyReminderEnabled,sq=state.quoteNotif!==false,sd=state.dueNotif!==false,n=[sm,sq,sd].filter(Boolean).length;
+ const sec=(ic,ti,b)=>`<div class="notif-sec"><h4>${ic} ${ti}</h4>${b}</div>`;
+ return foldPanel('notifs','🔔',t('Notifications','الإشعارات'),`${n}/3 ${t('on','مفعلة')}`,sec('⏰',t('Due-date notifications','إشعارات مواعيد الاستحقاق'),dueBody())+sec('🗓',t('Monthly transfer reminder','تذكير التحويل الشهري'),reminderBody())+sec('💬',t('Daily quote notification','إشعار اقتباس اليوم'),quoteBody()));
+}
+function quoteBody(){const on=state.quoteNotif!==false,tm=qnTimes();return `<label class="reminder-setting"><span>${t('Send quotes every day','إرسال الاقتباس كل يوم')}</span><input id="qnEnabled" type="checkbox" ${on?'checked':''}></label><p class="hint">${t('How many times per day?','كم مرة في اليوم؟')}</p><div class="chips">${[1,2,3,4,5].map(n=>`<button type="button" class="chip ${tm.length===n?'on':''}" data-qnc="${n}">${n}×</button>`).join('')}</div>${tm.map((x,i)=>`<label>${t('Notification','الإشعار')} ${i+1} (${t('phone local time','توقيت الهاتف')})<input class="qnTime" data-qn="${i}" type="time" value="${esc(x)}"></label>`).join('')}<div class="hint">${t('Each notification has two buttons: Add expense (opens the add-expense screen) and Due payments (opens what is due this month). Scheduled for the next 14 days and refreshed each time you open the app.','في كل إشعار زرّان: إضافة مصروف (يفتح شاشة إضافة المصروف) والمستحقات (يفتح المستحق هذا الشهر). مجدول لـ 14 يومًا ويتجدد كلما فتحت التطبيق.')}</div>`;}
 render();
 void autoFx();
-void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false));
+void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false)).then(()=>syncDueReminders(true));
 try{if(Capacitor.isNativePlatform())LocalNotifications.addListener('localNotificationActionPerformed',ev=>{const a=ev&&ev.actionId;if(a==='add')goAddExpense();else if(a==='due')goDue();});}catch{}
 if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
 function inAppBack(){
@@ -1883,6 +1986,6 @@ window.addEventListener('popstate',()=>{
  if(settingsOpen){settingsOpen=false;render();window.scrollTo(0,settingsScroll);return;}
  if(planOpen){planOpen=false;render();window.scrollTo(0,planScroll);}
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void autoFx();void syncQuoteReminder(false);if(state.googleDriveConnected)void syncGoogleDrive(false);}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){void autoFx();void syncQuoteReminder(false);void syncDueReminders(false);if(state.googleDriveConnected)void syncGoogleDrive(false);}});
 window.addEventListener('focus',()=>{if(state.googleDriveConnected)void syncGoogleDrive(false);});
 window.addEventListener('online',()=>{if(state.googleDriveConnected)void syncGoogleDrive(false);});
