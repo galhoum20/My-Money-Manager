@@ -379,13 +379,14 @@ function renderVault(){
  const tabs=[['gold','🪙',t('Gold','الذهب'),gT],['money','💵',t('Money','النقود'),mT],['stocks','📈',t('Stocks','الأسهم'),sT]];
  const body=v.tab==='money'?vMoneyBody():v.tab==='stocks'?vStocksBody():vGoldBody();
  document.querySelector('#app').innerHTML=`<header class="top plan-top vault-top"><button class="lang-toggle" id="vBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>🔐 ${t('My Vault','خزنتي')}</h1></div><select id="vCur" aria-label="${t('Preferred currency','العملة المفضلة')}">${vaultCurs().map(c=>`<option value="${c}" ${c===v.cur?'selected':''}>${c}</option>`).join('')}</select></header>
- <main class="vault-page"><section class="v-total"><small>${t('Total in vault','إجمالي الخزنة')}</small><strong>${vf(all,v.cur)}</strong><span>${t('Shown in','معروض بـ')} ${esc(vcurLabel(v.cur))}</span></section>
+ <main class="vault-page"><div class="v-share"><button class="v-ic pdf" id="vShPdf" aria-label="PDF" title="PDF">📄<small>PDF</small></button><button class="v-ic xls" id="vShXls" aria-label="Excel" title="Excel">📊<small>Excel</small></button><button class="v-ic wa" id="vShWa" aria-label="WhatsApp" title="WhatsApp">${vWaSvg}<small>WhatsApp</small></button></div><section class="v-total"><small>${t('Total in vault','إجمالي الخزنة')}</small><strong>${vf(all,v.cur)}</strong><span>${t('Shown in','معروض بـ')} ${esc(vcurLabel(v.cur))}</span></section>
  <div class="v-tabs">${tabs.map(x=>`<button class="v-tab ${v.tab===x[0]?'on':''}" data-vtab="${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><span>${vf(x[3],v.cur)}</span></button>`).join('')}</div>${body}</main>`;
  bindVault();
 }
 function bindVault(){
  const q=s=>document.querySelector(s),all=(s,f)=>document.querySelectorAll(s).forEach(f),v=V();
  q('#vBack').onclick=()=>{try{history.back()}catch{vaultOpen=false;render();}};
+ q('#vShPdf').onclick=()=>void vaultPdf();q('#vShXls').onclick=()=>void vaultExcel();q('#vShWa').onclick=vaultShareWa;
  q('#vCur').onchange=e=>{v.cur=e.target.value;save();render();};
  all('[data-vtab]',b=>b.onclick=()=>{v.tab=b.dataset.vtab;save();render();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);});
  const gu=q('#vGoldUpd');if(gu)gu.onclick=()=>{void vaultFetchGold(true);render();};
@@ -407,6 +408,76 @@ function vaultSvgDoor(){
  const bolts=Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;return `<circle cx="${(100+86*Math.sin(a)).toFixed(1)}" cy="${(100-86*Math.cos(a)).toFixed(1)}" r="3.6" fill="#b9962f" stroke="#6b5214" stroke-width="1"/>`;}).join('');
  return `<svg viewBox="0 0 200 200" class="vt-svg" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#1d3b2c" stroke="#c9a640" stroke-width="3"/><circle cx="100" cy="100" r="92" fill="url(#vtg)" stroke="#8a6a1c" stroke-width="2"/><defs><radialGradient id="vtg" cx="40%" cy="35%"><stop offset="0" stop-color="#3f7a58"/><stop offset="1" stop-color="#17372a"/></radialGradient></defs>${bolts}<circle cx="100" cy="100" r="70" fill="none" stroke="#c9a640" stroke-width="2" stroke-dasharray="3 5"/><g class="vt-handle">${spokes}<circle cx="100" cy="100" r="34" fill="#c9a640" stroke="#6b5214" stroke-width="3"/><circle cx="100" cy="100" r="22" fill="#f1d98a" stroke="#8a6a1c" stroke-width="2"/><text x="100" y="108" text-anchor="middle" font-size="22" fill="#6b5214" font-weight="800" font-family="Georgia,serif">B</text></g></svg>`;
 }
+function vaultText(){
+ const v=V(),c=v.cur,g=v.gold,mk=g.market,lines=[];
+ lines.push(`🔐 ${t('My Vault','خزنتي')} — ${todayISO()}`,`${t('Total','الإجمالي')}: ${Math.round(goldTotal()+moneyTotal()+stocksTotal()).toLocaleString('en-US')} ${c}`,'');
+ lines.push(`🪙 ${t('Gold','الذهب')}: ${Math.round(goldTotal()).toLocaleString('en-US')} ${c}`);
+ g.items.forEach(it=>lines.push(`  • ${it.karat}K · ${num(it.bars)} × ${num(it.grams)} g = ${Math.round(goldGrams(it)*100)/100} g`));
+ if(g.items.length)Object.keys(VMK).forEach(k=>lines.push(`  ${VMK[k].flag} ${Math.round(goldValMk(k)).toLocaleString('en-US')} ${VMK[k].cur}`));
+ lines.push('',`💵 ${t('Money','النقود')}: ${Math.round(moneyTotal()).toLocaleString('en-US')} ${c}`);
+ v.wallets.forEach(w=>{lines.push(`  • ${w.name}: ${(Math.round(walletBal(w)*100)/100).toLocaleString('en-US')} ${w.cur}`);const gr=vAcctGroups(w);if(gr.length>1||(gr.length===1&&gr[0].key!=='none'))gr.forEach(x=>lines.push(`     ${x.icon} ${x.name}: ${(Math.round(x.bal*100)/100).toLocaleString('en-US')}`));});
+ lines.push('',`📈 ${t('Stocks','الأسهم')}: ${Math.round(stocksTotal()).toLocaleString('en-US')} ${c}`);
+ v.stocks.forEach(s=>{const pl=stockVal(s)-stockCost(s);lines.push(`  • ${s.name}${s.sym?' ('+s.sym+')':''}: ${vn(s.qty)} × ${vn(s.price)} ${s.cur} (${pl>=0?'+':'−'}${Math.abs(Math.round(pl)).toLocaleString('en-US')})`);});
+ return lines.join('\n');
+}
+function vaultShareWa(){window.open(`https://wa.me/?text=${encodeURIComponent(vaultText())}`,'_blank','noopener');}
+function vaultRows(){
+ const v=V(),vc=v.cur,r2=n=>Math.round((Number(n)||0)*100)/100;
+ return [
+  [`${t('Total in vault','إجمالي الخزنة')} (${vc})`,r2(goldTotal()+moneyTotal()+stocksTotal())],
+  [`${t('Gold','الذهب')} (${vc})`,r2(goldTotal())],[`${t('Money','النقود')} (${vc})`,r2(moneyTotal())],[`${t('Stocks','الأسهم')} (${vc})`,r2(stocksTotal())],[],
+  [t('Gold','الذهب'),t('Karat','العيار'),t('Bars','السبائك'),t('Grams each','جرام للسبيكة'),t('Total grams','إجمالي الجرامات'),t('Note','ملاحظة')],
+  ...v.gold.items.map(x=>[t('Gold','الذهب'),x.karat,num(x.bars),num(x.grams),r2(goldGrams(x)),x.note||'']),[],
+  [t('Wallet','المحفظة'),t('Currency','العملة'),t('Date','التاريخ'),t('Amount','المبلغ'),t('Account','الحساب'),t('Note','ملاحظة')],
+  ...v.wallets.flatMap(w=>(w.entries||[]).map(e=>[w.name,w.cur,e.date,r2(e.amount),e.acct!=null?vAcctName(w,e.acct):'',e.note||''])),[],
+  [t('Stock','السهم'),t('Symbol','الرمز'),t('Currency','العملة'),t('Shares','الأسهم'),t('Avg buy','متوسط الشراء'),t('Price now','السعر الآن'),t('Value','القيمة')],
+  ...v.stocks.map(x=>[x.name,x.sym||'',x.cur,num(x.qty),r2(x.buy),r2(x.price),r2(stockVal(x))])
+ ];
+}
+async function vaultExcel(){
+ try{
+  const XLSX=await import('xlsx'),wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(vaultRows());ws['!cols']=[26,14,14,16,16,16,16].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,t('Vault','الخزنة'));
+  const fileName=`bostan-vault-${todayISO()}.xlsx`;
+  if(Capacitor.isNativePlatform()){const data=XLSX.write(wb,{bookType:'xlsx',type:'base64'});const saved=await Filesystem.writeFile({path:fileName,data,directory:Directory.Cache});await Share.share({title:fileName,dialogTitle:t('Share the vault Excel file','مشاركة ملف Excel للخزنة'),files:[saved.uri]});}
+  else XLSX.writeFile(wb,fileName);
+ }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('Excel export failed','فشل تصدير Excel')}: ${error?.message||error}`);}
+}
+async function vaultPdf(){
+ try{
+  const v=V(),ar=state.language==='ar',W=1240,H=1754,M=84,L=ar?W-M:M,R=ar?M:W-M,aS=ar?'right':'left',aE=ar?'left':'right',c=v.cur;
+  const FONT='"Noto Sans Arabic","Segoe UI",Roboto,"Noto Sans",Arial,sans-serif',pages=[];let cv,x,y;
+  const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.direction=ar?'rtl':'ltr';x.textBaseline='alphabetic';y=M;pages.push(cv);};
+  const need=h=>{if(y+h>H-M-40)newPage();};
+  const font=(sz,b)=>{x.font=`${b?700:400} ${sz}px ${FONT}`;};
+  const fit=(s,mw)=>{s=String(s==null?'':s);if(x.measureText(s).width<=mw)return s;while(s.length>1&&x.measureText(s+'…').width>mw)s=s.slice(0,-1);return s+'…';};
+  const title=s=>{need(110);y+=24;font(32,true);x.fillStyle='#14502f';x.textAlign=aS;x.fillText(s,L,y+30);y+=46;x.fillStyle='#c9b36b';x.fillRect(M,y,W-2*M,3);y+=20;};
+  const line=(l,r,o={})=>{const sz=o.sz||25,ind=o.ind||0;need(sz*1.5+(o.sub?sz:0)+6);font(sz,o.bold);x.textAlign=aE;x.fillStyle=o.rc||'#14502f';x.fillText(r==null?'':String(r),R,y+sz);const rw=x.measureText(String(r==null?'':r)).width;x.textAlign=aS;x.fillStyle='#1f3a2c';x.fillText(fit(l,W-2*M-rw-50-ind),L+(ar?-ind:ind),y+sz);y+=sz*1.45;if(o.sub){font(sz-6,false);x.textAlign=aS;x.fillStyle='#7a8a80';x.fillText(fit(o.sub,W-2*M-ind),L+(ar?-ind:ind),y+sz-6);y+=(sz-6)*1.5;}y+=4;};
+  const rule=()=>{need(20);y+=6;x.fillStyle='#e3dcc0';x.fillRect(M,y,W-2*M,1);y+=12;};
+  const f=(n,cur,d=0)=>`${Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})} ${cur}`;
+  newPage();
+  font(46,true);x.fillStyle='#14502f';x.textAlign=aS;x.fillText(`🔐 ${t('My Vault','خزنتي')}`,L,y+44);y+=66;font(26,false);x.fillStyle='#7a8a80';x.fillText(`${t('Exported','تاريخ التصدير')} ${todayISO()}${state.userName?' · '+state.userName:''}`,L,y+24);y+=40;
+  title(t('Total','الإجمالي'));
+  line(t('Total in vault','إجمالي الخزنة'),f(goldTotal()+moneyTotal()+stocksTotal(),c),{bold:true,sz:30});
+  line(`🪙 ${t('Gold','الذهب')}`,f(goldTotal(),c));line(`💵 ${t('Money','النقود')}`,f(moneyTotal(),c));line(`📈 ${t('Stocks','الأسهم')}`,f(stocksTotal(),c));
+  const g=v.gold,mk=g.market;title(`🪙 ${t('Gold','الذهب')}`);
+  VKARATS.forEach(k=>{const p=goldPrice(mk,k);line(`${k}K ${t('per gram','للجرام')} · ${VMK[mk].flag}`,p>0?f(p,VMK[mk].cur,2):'—',{sz:23});});rule();
+  if(!g.items.length)line(t('No gold added yet.','لم تضف ذهبًا بعد.'),'');
+  g.items.forEach(it=>line(`${it.karat}K · ${num(it.bars)} × ${num(it.grams)} g`,f(goldItemVal(it,mk),VMK[mk].cur),{sz:24,sub:`${Math.round(goldGrams(it)*100)/100} g${it.note?' · '+it.note:''}`}));
+  if(g.items.length){rule();Object.keys(VMK).forEach(k=>line(`${VMK[k].flag} ${t(VMK[k].en,VMK[k].ar)}`,f(goldValMk(k),VMK[k].cur),{sz:24,bold:k===mk}));}
+  title(`💵 ${t('Money','النقود')}`);
+  if(!v.wallets.length)line(t('No wallets yet.','لا توجد محافظ بعد.'),'');
+  v.wallets.forEach((w,i)=>{if(i)rule();line(`${w.name} · ${w.cur}`,f(walletBal(w),w.cur,2),{bold:true,sz:27});const gr=vAcctGroups(w);if(gr.length>1||(gr.length===1&&gr[0].key!=='none'))gr.forEach(a=>line(`${a.icon} ${a.name}`,f(a.bal,w.cur,2),{sz:22,ind:30}));});
+  title(`📈 ${t('Stocks','الأسهم')}`);
+  if(!v.stocks.length)line(t('No stocks yet.','لا توجد أسهم بعد.'),'');
+  v.stocks.forEach(s=>{const pl=stockVal(s)-stockCost(s);line(`${s.name}${s.sym?' · '+s.sym:''}`,f(stockVal(s),s.cur,2),{sz:24,sub:`${vn(s.qty)} × ${vn(s.price)} · ${pl>=0?'+':'−'}${f(Math.abs(pl),s.cur,2)}`});});
+  pages.forEach((p,i)=>{const gx=p.getContext('2d');gx.font=`400 22px ${FONT}`;gx.fillStyle='#9aa59d';gx.textAlign='center';gx.direction='ltr';gx.fillText(`${i+1} / ${pages.length}`,W/2,H-50);});
+  const jpgs=pages.map(p=>{const bin=atob(p.toDataURL('image/jpeg',.9).split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return {data:u,w:W,h:H};});
+  const bytes=pdfFromJpegs(jpgs),fileName=`bostan-vault-${todayISO()}.pdf`;
+  if(Capacitor.isNativePlatform()){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));const saved=await Filesystem.writeFile({path:fileName,data:btoa(s),directory:Directory.Cache});await Share.share({title:fileName,dialogTitle:t('Share the vault PDF','مشاركة PDF الخزنة'),files:[saved.uri]});}
+  else{const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=fileName;a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);}
+ }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('PDF export failed','فشل تصدير PDF')}: ${error?.message||error}`);}
+}
+const vWaSvg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8.5c.3 2.8 3.2 5.7 6 6l1.3-1.4-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z" fill="currentColor"/></svg>';
 function openVault(){
  if(document.querySelector('.vt-ov'))return;
  const ov=document.createElement('div');ov.className='vt-ov';ov.innerHTML=`<div class="vt-door">${vaultSvgDoor()}</div><div class="vt-txt">${t('Opening the vault…','جارٍ فتح الخزنة…')}</div>`;document.body.appendChild(ov);
@@ -1341,6 +1412,7 @@ body.fab-on #app>main{padding-bottom:100px}
 .v-ch{flex-wrap:wrap}.vault-top select{max-width:90px}
 .v-mini.out{border-color:#e2b3ad;color:#b03a2e;background:#fff6f4}.v-lbl{margin:10px 0 4px;font-weight:800;color:#14502f;font-size:13px}#vbankBox select,#vbankBox input,#vpayPick select{width:100%;margin-bottom:6px}.v-accts{margin:4px 0 8px}.v-accts .v-sum{padding:6px 0}
 #vSheet [hidden]{display:none!important}
+.v-share{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}.v-ic{display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:0;color:#fff;font-weight:800;font-size:12px;box-shadow:0 2px 6px #0002}.v-ic small{font-size:11.5px}.v-ic.pdf{background:#b94a4a}.v-ic.xls{background:#2f7a3a}.v-ic.wa{background:#25a15a}.v-ic svg{display:block}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -2114,16 +2186,7 @@ async function exportExcelRaw(){
    [t('Paid on','تاريخ السداد'),t('Type','النوع'),t('Name','الاسم'),t('Due date','تاريخ الاستحقاق'),`${t('Amount','المبلغ')} (${cur})`],
    ...(state.paymentLog||[]).map(x=>[x.paidOn,kindLabel(x.kind),x.name,x.dueDate,r2(x.amount)])
   ],[14,14,24,16,16]);
-  {const v=V(),vc=v.cur;sheet(t('Vault','الخزنة'),[
-   [`${t('Total in vault','إجمالي الخزنة')} (${vc})`,r2(goldTotal()+moneyTotal()+stocksTotal())],
-   [`${t('Gold','الذهب')} (${vc})`,r2(goldTotal())],[`${t('Money','النقود')} (${vc})`,r2(moneyTotal())],[`${t('Stocks','الأسهم')} (${vc})`,r2(stocksTotal())],[],
-   [t('Gold','الذهب'),t('Karat','العيار'),t('Bars','السبائك'),t('Grams each','جرام للسبيكة'),t('Total grams','إجمالي الجرامات'),t('Note','ملاحظة')],
-   ...v.gold.items.map(x=>[t('Gold','الذهب'),x.karat,num(x.bars),num(x.grams),r2(goldGrams(x)),x.note||'']),[],
-   [t('Wallet','المحفظة'),t('Currency','العملة'),t('Date','التاريخ'),t('Amount','المبلغ'),t('From','المصدر')],
-   ...v.wallets.flatMap(w=>(w.entries||[]).map(e=>[w.name,w.cur,e.date,r2(e.amount),e.note||''])),[],
-   [t('Stock','السهم'),t('Symbol','الرمز'),t('Currency','العملة'),t('Shares','الأسهم'),t('Avg buy','متوسط الشراء'),t('Price now','السعر الآن'),t('Value','القيمة')],
-   ...v.stocks.map(x=>[x.name,x.sym||'',x.cur,num(x.qty),r2(x.buy),r2(x.price),r2(stockVal(x))])
-  ],[26,14,14,16,16,16,16]);}
+  sheet(t('Vault','الخزنة'),vaultRows(),[26,14,14,16,16,16,16]);
   const fileName=`bostan-orchard-${todayISO()}.xlsx`;
   if(Capacitor.isNativePlatform()){
    const data=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
