@@ -14,7 +14,7 @@ const localISO = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).
 const todayISO = () => localISO();
 const addMonths = (iso, months) => { const d = new Date(`${iso}T12:00:00`); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+months); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return localISO(d); };
 const DEFAULT_GOOGLE_CLIENT_ID='537060919598-soihb0tcl53ofrr8rl38uq597rnuqrba.apps.googleusercontent.com';
-const defaults = { roundTen:true,hideAmounts:false,salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,balances:{bills:0,installments:0,emergency:0,extra:0},history:[],paymentLog:[],skips:{},accounts:[],extraIncome:[],subscriptions:[],debts:[],cards:[],fx:{rates:{},updatedAt:0,source:''},emergencyAccountId:null,extraAccountId:null,nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
+const defaults = { roundTen:true,hideAmounts:false,salary:10000,currency:'SAR',language:'en',bills:[],installments:[],emergencyMonthly:0,emergencyYearly:0,extraMonthly:0,extraYearly:0,goals:[],balances:{bills:0,installments:0,emergency:0,extra:0},history:[],paymentLog:[],skips:{},accounts:[],extraIncome:[],subscriptions:[],debts:[],cards:[],fx:{rates:{},updatedAt:0,source:''},emergencyAccountId:null,extraAccountId:null,nextId:1,showBillOverview:true,monthlyReminderEnabled:true,monthlyReminderTime:'09:00',googleDriveClientId:DEFAULT_GOOGLE_CLIENT_ID,googleDriveConnected:false,googleDriveEmail:'',googleDriveFileId:'',googleDriveLastSync:'',googleDriveStatus:'disconnected',googleDriveLastSyncAt:0,_updatedAt:0 };
 const categories = {home:'🏠',car:'🚗',school:'🎓',utilities:'💡',insurance:'🛡️',subscription:'📱',health:'🩺',other:'📄'};
 function migrate(raw={}) {
  const s={...structuredClone(defaults),...raw}; s.balances={...defaults.balances,...(raw.balances||{})}; if(!String(s.googleDriveClientId||'').trim())s.googleDriveClientId=DEFAULT_GOOGLE_CLIENT_ID;
@@ -27,9 +27,10 @@ function migrate(raw={}) {
  s.cards=(Array.isArray(raw.cards)?raw.cards:[]).filter(c=>c&&c.id!==undefined).map(c=>({id:c.id,name:String(c.name||'Card')}));
  s.subscriptions=(Array.isArray(raw.subscriptions)?raw.subscriptions:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Subscription',amount:Number(x.amount)||0,currency:x.currency||'SAR',period:x.period==='yearly'?'yearly':'monthly',renewMonth:Math.min(12,Math.max(0,Math.floor(Number(x.renewMonth)||0))),category:x.category||'other',cardId:x.cardId??null,accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
  s.debts=(Array.isArray(raw.debts)?raw.debts:[]).filter(x=>x&&x.id!==undefined).map(x=>({id:x.id,name:x.name||'Debt',who:x.who||'',amount:Number(x.amount)||0,currency:x.currency||'SAR',freq:Number.isFinite(Number(x.freq))?Math.max(0,Math.floor(Number(x.freq))):1,count:Math.max(1,Math.floor(Number(x.count)||1)),over:Math.max(0,Math.floor(Number(x.over)||((Number(x.freq)||0)*(Math.floor(Number(x.count))||0)))),adjust:!!x.adjust,amts:(x.amts&&typeof x.amts==='object')?x.amts:{},firstDueDate:x.firstDueDate||todayISO(),accountId:x.accountId??null,paid:(x.paid&&typeof x.paid==='object')?x.paid:{}}));
+ s.goals=(Array.isArray(raw.goals)?raw.goals:((Number(raw.extraMonthly)||Number(raw.extraYearly))?[{id:'g0',name:'',monthly:Number(raw.extraMonthly)||0,yearly:Number(raw.extraYearly)||0,accountId:raw.extraAccountId??null}]:[])).filter(g=>g&&g.id!==undefined).map(g=>({id:g.id,name:String(g.name||''),monthly:Number(g.monthly)||0,yearly:Number(g.yearly)||0,accountId:g.accountId??null}));
  s.fx={rates:{...((raw.fx&&raw.fx.rates)||{})},updatedAt:Number(raw.fx&&raw.fx.updatedAt)||0,source:String((raw.fx&&raw.fx.source)||'')};
  s.history=(Array.isArray(s.history)?s.history:[]).map((h,i)=>({...h,id:h.id??Date.now()+i}));
- s.nextId=Math.max(Number(s.nextId)||1,...s.bills.map(x=>Number(x.id)+1),...s.installments.map(x=>Number(x.id)+1),...s.accounts.map(x=>Number(x.id)+1),...s.subscriptions.map(x=>Number(x.id)+1),...s.debts.map(x=>Number(x.id)+1),...s.cards.map(x=>Number(x.id)+1),...s.extraIncome.map(x=>Number(x.id)+1)); return s;
+ s.nextId=Math.max(Number(s.nextId)||1,...s.bills.map(x=>Number(x.id)+1),...s.installments.map(x=>Number(x.id)+1),...s.accounts.map(x=>Number(x.id)+1),...s.subscriptions.map(x=>Number(x.id)+1),...s.debts.map(x=>Number(x.id)+1),...s.cards.map(x=>Number(x.id)+1),...s.extraIncome.map(x=>Number(x.id)+1),...s.goals.map(x=>Number(x.id)+1||0)); return s;
 }
 function load(){try{const cur=localStorage.getItem(KEY);if(cur)return migrate(JSON.parse(cur));for(const k of oldKeys){const old=localStorage.getItem(k);if(old){const s=migrate(JSON.parse(old));localStorage.setItem(KEY,JSON.stringify(s));return s;}}return migrate();}catch{return migrate();}}
 let state=load();
@@ -79,7 +80,8 @@ const logPayment=(kind,item,dueDate,amount)=>{(state.paymentLog=state.paymentLog
 const unlogPayment=(kind,item,dueDate)=>{const log=state.paymentLog||[];for(let k=log.length-1;k>=0;k--){if(log[k].kind===kind&&log[k].itemId===item.id&&log[k].dueDate===dueDate){log.splice(k,1);break;}}};
 const emergencyRaw=()=>num(state.emergencyMonthly)+num(state.emergencyYearly)/12;
 const emergencyMonthly=()=>isSkipped('emergency',0)?0:emergencyRaw();
-const extraRaw=()=>num(state.extraMonthly)+num(state.extraYearly)/12;
+const goalRaw=g=>num(g.monthly)+num(g.yearly)/12;
+const extraRaw=()=>(state.goals||[]).reduce((a,g)=>a+goalRaw(g),0);
 const extraMonthly=()=>isSkipped('extra',0)?0:extraRaw();
 const subCategories={google:'🔵',apple:'🍎',streaming:'📺',music:'🎵',software:'💻',ai:'🤖',cloud:'☁️',games:'🎮',education:'📚',other:'📦'};
 const SUB_SVG={
@@ -143,7 +145,7 @@ function accountTotals(){
  (state.debts||[]).forEach(x=>add(x.accountId,x.name,debtReserve(x),'debt',x.id));
  (state.subscriptions||[]).forEach(x=>add(x.accountId,x.name,subscriptionReserve(x),'subscription',x.id));
  add(state.emergencyAccountId,t('Emergency savings','مدخرات الطوارئ'),emergencyMonthly(),'emergency',0);
- add(state.extraAccountId,t('Extra savings','ادخار إضافي'),extraMonthly(),'extra',0);
+ if(!isSkipped('extra',0))(state.goals||[]).forEach(g=>add(g.accountId,g.name||t('Extra savings','ادخار إضافي'),goalRaw(g),'extra',0));
  return {rows:[...map.values()],none};
 }
 function accountTotalsPanel(){
@@ -170,7 +172,8 @@ function backupPanel(){return foldPanel('backup','💾',t('Backup & restore','ا
 function billsPanel(){return foldPanel('bills','🧾',`${t('Bills & payment schedule','الفواتير ومواعيد السداد')}`,money(billMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addBill">＋ ${t('Add bill','إضافة فاتورة')}</button></div>${listToggle('bills',state.bills.length)}<div id="billList" ${listOpen('bills')?'':'hidden'}>${state.bills.map(b=>billCard(b)).join('')||`<p class="empty">${t('No bills added yet.','لم تتم إضافة فواتير بعد.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(billMonthly())}</strong></div><div class="hint formula-note">${t('Enter the yearly total and how often you pay. Each payment = yearly total ÷ payments per year. Monthly saving = yearly total ÷ 12.','أدخل الإجمالي السنوي وعدد مرات السداد. قيمة الدفعة = الإجمالي السنوي ÷ عدد الدفعات في السنة. الادخار الشهري = الإجمالي السنوي ÷ 12.')}</div>`);}
 function installmentsPanel(){return foldPanel('installments','💳',`${t('Monthly installments','الأقساط الشهرية')}`,money(installmentMonthly()),`<div class="ov-actions sub-add-row"><button class="add" id="addInstallment">＋ ${t('Add installment','إضافة قسط')}</button></div>${listToggle('installments',state.installments.length)}<div id="installmentList" ${listOpen('installments')?'':'hidden'}>${state.installments.map(b=>installmentCard(b)).join('')||`<p class="empty">${t('No installments added yet.','لا توجد أقساط مضافة.')}</p>`}</div><div class="total-line"><span>${t('Total per month','الإجمالي شهريًا')}</span><strong>${money(installmentMonthly())}</strong></div><div class="hint formula-note">${t('Enter the monthly payment, the number of months and the first payment date. Switch each payment to paid when you pay it.','أدخل القسط الشهري وعدد الأشهر وتاريخ أول دفعة. فعّل مفتاح كل دفعة عند سدادها.')}</div>`);}
 function emergencyPanel(){return foldPanel('emergency','🛟',`${t('Emergency savings','مدخرات الطوارئ')}`,money(emergencyMonthly()),`<p class="hint">${t('Build a safety fund for unexpected expenses.','كوّن صندوقًا للمصروفات غير المتوقعة.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="emergencyMonthly" type="number" min="0" value="${state.emergencyMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="emergencyYearly" type="number" min="0" value="${state.emergencyYearly}"></label></div><div class="hint">${t('Emergency fund monthly allocation','مخصص الطوارئ الشهري')}: <b>${money(emergencyMonthly())}</b></div>${accountPicker(state.emergencyAccountId,'data-acct-emergency')}`);}
-function extraPanel(){return foldPanel('extra','🎯',`${t('Extra savings goals','أهداف الادخار الإضافية')}`,money(extraMonthly()),`<p class="hint">${t('For travel, a car, a home or any personal goal.','للسفر أو السيارة أو المنزل أو أي هدف شخصي.')}</p><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input id="extraMonthly" type="number" min="0" value="${state.extraMonthly}"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input id="extraYearly" type="number" min="0" value="${state.extraYearly}"></label></div><div class="hint">${t('Extra savings monthly allocation','مخصص الادخار الإضافي الشهري')}: <b>${money(extraMonthly())}</b></div>${accountPicker(state.extraAccountId,'data-acct-extra')}`);}
+function goalCard(g,n){return `<div class="goal-card" data-goal="${g.id}"><div class="goal-head"><input class="goal-name" data-gf="name" data-gid="${g.id}" type="text" maxlength="40" placeholder="${t('Goal name (e.g. Travel)','اسم الهدف (مثال: سفر)')}" value="${esc(g.name)}"><button type="button" class="goal-del" data-gdel="${g.id}" aria-label="${t('Delete','حذف')}">🗑</button></div><div class="two"><label>${t('Save every month','ادخار شهري')} (${state.currency})<input data-gf="monthly" data-gid="${g.id}" type="number" inputmode="decimal" min="0" value="${g.monthly||''}" placeholder="0"></label><label>${t('Yearly savings contribution','مساهمة سنوية')} (${state.currency})<input data-gf="yearly" data-gid="${g.id}" type="number" inputmode="decimal" min="0" value="${g.yearly||''}" placeholder="0"></label></div><div class="hint">${t('Monthly allocation','المخصص الشهري')}: <b>${money(goalRaw(g))}</b></div><div data-gwrap="${g.id}">${accountPicker(g.accountId,'data-gacct')}</div></div>`;}
+function extraPanel(){const gs=state.goals||[];return foldPanel('extra','🎯',`${t('Extra savings goals','أهداف الادخار الإضافية')}`,money(extraMonthly()),`<p class="hint">${t('For travel, a car, a home or any personal goal.','للسفر أو السيارة أو المنزل أو أي هدف شخصي.')}</p>${gs.length?gs.map(goalCard).join(''):`<p class="empty">${t('No goals yet.','لا توجد أهداف بعد.')}</p>`}<div class="ov-actions sub-add-row"><button class="add" id="addGoal">＋ ${t('Add goal','إضافة هدف')}</button></div>${gs.length>1?`<div class="total-line"><span>${t('Total goals per month','إجمالي الأهداف شهريًا')}</span><strong>${money(extraMonthly())}</strong></div>`:''}`);}
 function render(){
  if(settingsOpen){renderSettings();return;}
  if(sectionOpen){renderSection();return;}
@@ -328,7 +331,8 @@ function debtEditCard(d){
 }
 function debtsPanel(){
  const ds=state.debts||[];
- const body=ds.length?`${listToggle('debts',ds.length)}<div ${listOpen('debts')?'':'hidden'}>${ds.map(d=>editingBills.has(d.id)?debtEditCard(d):debtViewCard(d)).join('')}</div><div class="total-line"><span>${t('Remaining debts','إجمالي المتبقي')}</span><strong>${money(ds.reduce((a,d)=>a+debtSchedule(d).filter(r=>!r.paid).reduce((b,r)=>b+r.amount,0),0))}</strong></div>`:`<p class="empty">${t('No debts added yet.','لا توجد ديون مضافة.')}</p>`;
+ const addBtn=`<div class="ov-actions sub-add-row"><button class="add" id="addDebt">＋ ${t('Add debt','إضافة دين')}</button></div>`;
+ const body=addBtn+(ds.length?`${listToggle('debts',ds.length)}<div ${listOpen('debts')?'':'hidden'}>${ds.map(d=>editingBills.has(d.id)?debtEditCard(d):debtViewCard(d)).join('')}</div><div class="total-line"><span>${t('Remaining debts','إجمالي المتبقي')}</span><strong>${money(ds.reduce((a,d)=>a+debtSchedule(d).filter(r=>!r.paid).reduce((b,r)=>b+r.amount,0),0))}</strong></div>`:`<p class="empty">${t('No debts added yet.','لا توجد ديون مضافة.')}</p>`);
  return foldPanel('debts','🤝',t('Debts','الديون'),money(debtMonthly()),body);
 }
 function subscriptionsPanel(){
@@ -641,6 +645,10 @@ html,body{overflow-x:hidden;max-width:100%}
 .main-top .top-tools .lang-toggle{padding:0 12px!important}
 .main-top .top-tools select{padding:0 10px!important;min-width:64px}
 .main-top+main{padding-top:44px}
+.goal-card{border:1.5px solid #e6dcb2;border-radius:16px;padding:12px;margin:10px 0;background:#fffdf5}
+.goal-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.goal-name{flex:1;font-weight:700}
+.goal-del{border:0;background:#f4ecd0;border-radius:12px;width:40px;height:40px;font-size:18px}
 .subico{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}
 .bill-icon .subico{width:26px;height:26px;vertical-align:middle}
 .catpick{position:relative;margin-top:4px}
@@ -882,7 +890,7 @@ function bind(){
  qs('#heroSetupSync').onclick=()=>{settingsScroll=window.scrollY;settingsOpen=true;try{history.pushState({l:'s'},'')}catch{}uiSet('fold:drive',true);render();window.scrollTo(0,0);};
  qs('#currency').onchange=e=>{state.currency=e.target.value;save();render()};
  qs('#languageToggle').onclick=()=>{state.language=state.language==='en'?'ar':'en';save();render()};
- ['emergencyMonthly','emergencyYearly','extraMonthly','extraYearly'].forEach(id=>qs('#'+id).onchange=e=>{state[id]=num(e.target.value);save();render()});
+ ['emergencyMonthly','emergencyYearly'].forEach(id=>qs('#'+id).onchange=e=>{state[id]=num(e.target.value);save();render()});
  const addBill=()=>{const id=state.nextId++;state.bills.unshift({id,name:t('New bill','فاتورة جديدة'),category:'other',annual:0,currency:'SAR',accountId:null,frequencyMonths:12,firstDueDate:todayISO(),balance:0,paid:{},payments:[]});uiSet('fold:bills',true);uiSet('list:bills',true);editingBills.add(id);save();render();focusNew(id);};
  qs('#addBill').onclick=addBill;qs('#overviewAdd').onclick=()=>openModal({type:'addchoice'});
  document.querySelectorAll('[data-histab]').forEach(b=>b.onclick=()=>{uiSet('histab',b.dataset.histab);const y=window.scrollY;render();window.scrollTo(0,y);});
@@ -936,14 +944,18 @@ function bind(){
  document.querySelectorAll('[data-hedit]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.hedit);if(editingHistory.has(id))editingHistory.delete(id);else editingHistory.add(id);const y=window.scrollY;render();window.scrollTo(0,y);});
  document.querySelectorAll('[data-hdate]').forEach(inp=>inp.onchange=e=>{const id=Number(inp.dataset.hdate),h=state.history.find(x=>x.id===id);if(!h)return;const d=e.target.value;if(d){const old=h.monthKey;h.date=d;h.monthKey=d.slice(0,7);state.bills.forEach(b=>{if(b.lastRecordedMonth===old)b.lastRecordedMonth=h.monthKey;});}editingHistory.delete(id);const y=window.scrollY;save();render();window.scrollTo(0,y);});
  const pickAcct=(sel,key)=>document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{const id=Number(b.dataset[key]);state[key==='acctEmergency'?'emergencyAccountId':'extraAccountId']=(state[key==='acctEmergency'?'emergencyAccountId':'extraAccountId']===id)?null:id;const y=window.scrollY;save();render();window.scrollTo(0,y);});
- pickAcct('[data-acct-emergency]','acctEmergency');pickAcct('[data-acct-extra]','acctExtra');
+ pickAcct('[data-acct-emergency]','acctEmergency');
+ const aG=qs('#addGoal');if(aG)aG.onclick=()=>{state.goals=state.goals||[];state.goals.push({id:'g'+(state.nextId++),name:'',monthly:0,yearly:0,accountId:null});uiSet('fold:extra',true);save();render();setTimeout(()=>{const l=document.querySelectorAll('.goal-name');if(l.length)l[l.length-1].focus();},60);};
+ document.querySelectorAll('[data-gf]').forEach(inp=>inp.onchange=()=>{const g=(state.goals||[]).find(x=>String(x.id)===inp.dataset.gid);if(!g)return;const f=inp.dataset.gf;g[f]=f==='name'?inp.value.trim():Math.max(0,num(inp.value));save();render();});
+ document.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=()=>{const g=(state.goals||[]).find(x=>String(x.id)===b.dataset.gdel);if(!g||!confirmDelete(g.name||t('this goal','هذا الهدف')))return;state.goals=state.goals.filter(x=>x!==g);save();render();});
+ document.querySelectorAll('[data-gacct]').forEach(b=>b.onclick=()=>{const w=b.closest('[data-gwrap]'),g=(state.goals||[]).find(x=>String(x.id)===(w&&w.dataset.gwrap));if(!g)return;const id=Number(b.dataset.gacct);g.accountId=g.accountId===id?null:id;save();render();});
  const addAccount=()=>{const inp=qs('#newAccountName'),name=(inp.value||'').trim();if(!name)return;state.accounts.push({id:state.nextId++,name});save();render();};
  qs('#addAccount').onclick=addAccount;qs('#newAccountName').onkeydown=e=>{if(e.key==='Enter')addAccount();};
  document.querySelectorAll('.acct-name').forEach(inp=>inp.onchange=e=>{const a=state.accounts.find(x=>x.id===Number(inp.dataset.acct));if(a){a.name=(e.target.value||'').trim()||a.name;save();render();}});
  document.querySelectorAll('[data-remove-account]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.removeAccount),a=state.accounts.find(x=>x.id===id);if(!a)return;if(!confirm(`${t('Remove this account?','حذف هذا الحساب؟')} ${a.name}`))return;state.accounts=state.accounts.filter(x=>x.id!==id);state.bills.forEach(x=>{if(x.accountId===id)x.accountId=null});state.installments.forEach(x=>{if(x.accountId===id)x.accountId=null});state.subscriptions.forEach(x=>{if(x.accountId===id)x.accountId=null});if(state.emergencyAccountId===id)state.emergencyAccountId=null;if(state.extraAccountId===id)state.extraAccountId=null;save();render();});
 
  qs('#openPlan').onclick=()=>{planScroll=window.scrollY;planOpen=true;try{history.pushState({l:'p'},'')}catch{}render();window.scrollTo(0,0);};
- qs('#addSub').onclick=addSubscription;qs('#refreshFx').onclick=()=>refreshFx(true);
+ qs('#addSub').onclick=addSubscription;{const ad=qs('#addDebt');if(ad)ad.onclick=()=>{modalState={type:'addform',kind:'debt',draft:newDraft('debt')};showModal();};}qs('#refreshFx').onclick=()=>refreshFx(true);
  const addCard=()=>{const inp=qs('#newCardName'),name=(inp.value||'').trim();if(!name)return;state.cards.push({id:state.nextId++,name});uiSet('fold:subs',true);save();render();};
  qs('#addCard').onclick=addCard;qs('#newCardName').onkeydown=e=>{if(e.key==='Enter')addCard();};
  document.querySelectorAll('.card-name').forEach(inp=>inp.onchange=e=>{const c=state.cards.find(x=>x.id===Number(inp.dataset.card));if(c){c.name=(e.target.value||'').trim()||c.name;save();render();}});
