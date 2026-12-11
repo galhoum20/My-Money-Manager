@@ -1498,7 +1498,7 @@ document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id
  document.querySelectorAll('[data-round]').forEach(b=>b.onclick=()=>{state.roundStep=Number(b.dataset.round);save();render();});
  qs('#monthlyReminderEnabled').onchange=e=>{state.monthlyReminderEnabled=e.target.checked;save();if(state.monthlyReminderEnabled)void syncMonthlyReminder(true);};
  qs('#monthlyReminderTime').onchange=e=>{state.monthlyReminderTime=e.target.value||'09:00';save()};
- {const qe=document.querySelector('#qnEnabled'),qt=document.querySelector('#qnTime');if(qe)qe.onchange=()=>{state.quoteNotif=qe.checked;save();void syncQuoteReminder(true);};if(qt)qt.onchange=()=>{state.quoteNotifTime=qt.value||'08:00';save();void syncQuoteReminder(true);};}
+ {const qe=document.querySelector('#qnEnabled');if(qe)qe.onchange=()=>{state.quoteNotif=qe.checked;save();void syncQuoteReminder(true);};document.querySelectorAll('[data-qnc]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.qnc);state.quoteNotifCount=n;state.quoteNotifTimes=QN_PRE[n].slice();save();void syncQuoteReminder(true);uiSet('fold:quotenotif',true);render();});document.querySelectorAll('.qnTime').forEach(inp=>inp.onchange=()=>{const a=qnTimes();a[Number(inp.dataset.qn)]=inp.value||a[Number(inp.dataset.qn)];state.quoteNotifTimes=a;save();void syncQuoteReminder(true);});}
  qs('#exportData').onclick=exportBackup;qs('#exportExcel').onclick=exportExcel;qs('#importButton').onclick=()=>qs('#importFile').click();qs('#importFile').onchange=importBackup;
  qs('#reset').onclick=()=>{if(confirm(t('Delete all saved bills, goals, balances and transfer history from this device?','هل تريد حذف جميع الفواتير والأهداف والأرصدة وسجل التحويلات من هذا الجهاز؟'))){state=migrate();save();render()}};
 }
@@ -1765,7 +1765,10 @@ async function syncMonthlyReminder(requestPermission=false){
   await LocalNotifications.schedule({notifications:[{id,title,body,channelId:'monthly-money-reminder',schedule:{on:{day:1,hour:Number.isFinite(hour)?hour:9,minute:Number.isFinite(minute)?minute:0},repeats:true},extra:{kind:'monthly-transfer-reminder'}}]});
  }catch(error){console.warn('Monthly reminder could not be scheduled',error);}
 }
-const QN_IDS=Array.from({length:14},(_,i)=>12000+i);
+const QN_IDS=Array.from({length:14*5},(_,i)=>12000+i);
+const QN_PRE={1:['08:00'],2:['08:00','20:00'],3:['08:00','14:00','20:00'],4:['08:00','12:00','16:00','20:00'],5:['08:00','11:00','14:00','17:00','20:00']};
+const qnCount=()=>Math.max(1,Math.min(5,Number(state.quoteNotifCount)||3));
+const qnTimes=()=>{const n=qnCount(),a=Array.isArray(state.quoteNotifTimes)?state.quoteNotifTimes:[];return a.length===n?a.slice():QN_PRE[n].slice();};
 function goAddExpense(){if(modalState)closeModal();sectionOpen=null;settingsOpen=false;planOpen=false;spendSheet=null;openSpendAdd();}
 function goDue(){if(modalState)closeModal();sectionOpen=null;settingsOpen=false;planOpen=false;spendOpen=false;spendSheet=null;render();window.scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.due-panel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},350);}
 async function syncQuoteReminder(requestPermission=false){
@@ -1779,13 +1782,13 @@ async function syncQuoteReminder(requestPermission=false){
   if(state.quoteNotif===false)return;
   try{await LocalNotifications.createChannel({id:'daily-quote',name:t('Daily quote','اقتباس اليوم'),description:t('A quote each day with quick actions','اقتباس كل يوم مع إجراءات سريعة'),importance:4});}catch{}
   try{await LocalNotifications.registerActionTypes({types:[{id:'QUOTE_ACTIONS',actions:[{id:'add',title:t('Add expense','إضافة مصروف'),foreground:true},{id:'due',title:t('Due payments','المستحقات'),foreground:true}]}]});}catch{}
-  const [h,m]=String(state.quoteNotifTime||'08:00').split(':').map(Number),hour=Number.isFinite(h)?h:8,minute=Number.isFinite(m)?m:0,now=new Date(),list=[];
-  for(let i=0;i<14;i++){const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,hour,minute,0);if(at<=now)continue;const k=(((Math.floor(Date.UTC(at.getFullYear(),at.getMonth(),at.getDate())/864e5))%QUOTES.length)+QUOTES.length)%QUOTES.length;
-   list.push({id:QN_IDS[i],title:'💬 '+t('Quote of the day','اقتباس اليوم'),body:state.language==='ar'?QUOTES[k][1]:QUOTES[k][0],channelId:'daily-quote',actionTypeId:'QUOTE_ACTIONS',schedule:{at,allowWhileIdle:true},extra:{kind:'daily-quote'}});}
+  const times=qnTimes().map(x=>{const [h,m]=String(x).split(':').map(Number);return [Number.isFinite(h)?h:8,Number.isFinite(m)?m:0];}),now=new Date(),list=[];
+  for(let i=0;i<14;i++)times.forEach(([hour,minute],j)=>{const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,hour,minute,0);if(at<=now)return;const k=(((Math.floor(Date.UTC(at.getFullYear(),at.getMonth(),at.getDate())/864e5)+j)%QUOTES.length)+QUOTES.length)%QUOTES.length;
+   list.push({id:QN_IDS[i*5+j],title:'💬 '+t('Quote of the day','اقتباس اليوم'),body:state.language==='ar'?QUOTES[k][1]:QUOTES[k][0],channelId:'daily-quote',actionTypeId:'QUOTE_ACTIONS',schedule:{at,allowWhileIdle:true},extra:{kind:'daily-quote'}});});
   if(list.length)await LocalNotifications.schedule({notifications:list});
  }catch(error){console.warn('Quote reminder could not be scheduled',error);}
 }
-function quoteNotifPanel(){const on=state.quoteNotif!==false;return foldPanel('quotenotif','💬',t('Daily quote notification','إشعار اقتباس اليوم'),on?`${t('On','مفعل')} · ${esc(state.quoteNotifTime||'08:00')}`:t('Off','متوقف'),`<label class="reminder-setting"><span>${t('Send a quote every day','إرسال اقتباس كل يوم')}</span><input id="qnEnabled" type="checkbox" ${on?'checked':''}></label><label>${t('Notification time (phone local time)','وقت الإشعار (حسب توقيت الهاتف)')}<input id="qnTime" type="time" value="${esc(state.quoteNotifTime||'08:00')}"></label><div class="hint">${t('Under the quote you get two buttons: Add expense (opens the add-expense screen) and Due payments (opens what is due this month). Scheduled for the next 14 days and refreshed each time you open the app.','تحت الاقتباس زرّان: إضافة مصروف (يفتح شاشة إضافة المصروف) والمستحقات (يفتح المستحق هذا الشهر). مجدول لـ 14 يومًا ويتجدد كلما فتحت التطبيق.')}</div>`);}
+function quoteNotifPanel(){const on=state.quoteNotif!==false,tm=qnTimes();return foldPanel('quotenotif','💬',t('Daily quote notification','إشعار اقتباس اليوم'),on?`${t('On','مفعل')} · ${tm.length}× · ${tm.map(esc).join(' ')}`:t('Off','متوقف'),`<label class="reminder-setting"><span>${t('Send quotes every day','إرسال الاقتباس كل يوم')}</span><input id="qnEnabled" type="checkbox" ${on?'checked':''}></label><p class="hint">${t('How many times per day?','كم مرة في اليوم؟')}</p><div class="chips">${[1,2,3,4,5].map(n=>`<button type="button" class="chip ${tm.length===n?'on':''}" data-qnc="${n}">${n}×</button>`).join('')}</div>${tm.map((x,i)=>`<label>${t('Notification','الإشعار')} ${i+1} (${t('phone local time','توقيت الهاتف')})<input class="qnTime" data-qn="${i}" type="time" value="${esc(x)}"></label>`).join('')}<div class="hint">${t('Each notification has two buttons: Add expense (opens the add-expense screen) and Due payments (opens what is due this month). Scheduled for the next 14 days and refreshed each time you open the app.','في كل إشعار زرّان: إضافة مصروف (يفتح شاشة إضافة المصروف) والمستحقات (يفتح المستحق هذا الشهر). مجدول لـ 14 يومًا ويتجدد كلما فتحت التطبيق.')}</div>`);}
 render();
 void autoFx();
 void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false));
