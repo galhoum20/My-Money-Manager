@@ -2612,17 +2612,20 @@ function notifPanel(){
 }
 function quoteBody(){const on=state.quoteNotif!==false,tm=qnTimes();return `<label class="reminder-setting"><span>${t('Send quotes every day','إرسال الاقتباس كل يوم')}</span><input id="qnEnabled" type="checkbox" ${on?'checked':''}></label><p class="hint">${t('How many times per day?','كم مرة في اليوم؟')}</p><div class="chips">${[1,2,3,4,5].map(n=>`<button type="button" class="chip ${tm.length===n?'on':''}" data-qnc="${n}">${n}×</button>`).join('')}</div>${tm.map((x,i)=>`<label>${t('Notification','الإشعار')} ${i+1} (${t('phone local time','توقيت الهاتف')})<input class="qnTime" data-qn="${i}" type="time" value="${esc(x)}"></label>`).join('')}<div class="hint">${t('Each notification has two buttons: Add expense (opens the add-expense screen) and Due payments (opens what is due this month). Scheduled for the next 14 days and refreshed each time you open the app.','في كل إشعار زرّان: إضافة مصروف (يفتح شاشة إضافة المصروف) والمستحقات (يفتح المستحق هذا الشهر). مجدول لـ 14 يومًا ويتجدد كلما فتحت التطبيق.')}</div>`;}
 /* ===== Account, Google sign-in and fingerprint / face lock ===== */
-let authLocked=false,authHiddenAt=0,gateEl=null,pinFails=0,pinBlockUntil=0;
-const AUTH_GRACE=30000,PIN_LEN=6;
+let authLocked=false,gateEl=null,pinFails=0,pinBlockUntil=0;
+const AUTH_GRACE=2*60*60*1000,PIN_LEN=6,LA_KEY='bostan-last-active',BIO_FLAG='bostan-bio-pending';
+const touchActive=()=>{try{localStorage.setItem(LA_KEY,String(Date.now()));}catch{}};
+const lastActive=()=>{try{return Number(localStorage.getItem(LA_KEY))||0;}catch{return 0;}};
+const bioGuard=async fn=>{try{localStorage.setItem(BIO_FLAG,'1');}catch{}try{return await fn();}finally{try{localStorage.removeItem(BIO_FLAG);}catch{}}};
 const AU=()=>{const a=state.auth&&typeof state.auth==='object'?state.auth:{};state.auth={setup:!!a.setup,mode:a.mode==='google'?'google':a.mode==='local'?'local':'',name:String(a.name||''),email:String(a.email||''),photo:String(a.photo||''),salt:String(a.salt||''),pin:String(a.pin||''),bio:!!a.bio};return state.auth;};
 const gOn=()=>{const a=AU();return a.setup&&(a.mode==='local'||(a.mode==='google'&&a.bio));};
 async function pinHash(pin,salt){try{const b=new TextEncoder().encode(salt+':'+pin),h=await crypto.subtle.digest('SHA-256',b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch{let h=5381;const s=salt+':'+pin;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'x'+h;}}
 const newSalt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
-async function bioAvail(){try{const r=await BiometricAuth.checkBiometry();return !!(r&&(r.isAvailable||r.deviceIsSecure));}catch{return false;}}
-async function bioPrompt(){try{await BiometricAuth.authenticate({reason:t('Unlock Bostan Orchard','فتح بستان'),cancelTitle:t('Cancel','إلغاء'),allowDeviceCredential:true,androidTitle:t('Bostan Orchard','بستان'),androidSubtitle:t('Use your fingerprint, face or phone lock','استخدم بصمتك أو وجهك أو قفل الهاتف')});return true;}catch{return false;}}
+async function bioAvail(){return bioGuard(async()=>{try{const r=await BiometricAuth.checkBiometry();return !!(r&&(r.isAvailable||r.deviceIsSecure));}catch{return false;}});}
+async function bioPrompt(){return bioGuard(async()=>{try{await BiometricAuth.authenticate({reason:t('Unlock Bostan Orchard','فتح بستان'),cancelTitle:t('Cancel','إلغاء'),allowDeviceCredential:true,androidTitle:t('Bostan Orchard','بستان'),androidSubtitle:t('Use your fingerprint, face or phone lock','استخدم بصمتك أو وجهك أو قفل الهاتف')});return true;}catch{return false;}});}
 const gLogo='<svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 function gateShell(inner){if(!gateEl){gateEl=document.createElement('div');gateEl.id='authGate';document.body.appendChild(gateEl);}gateEl.dir=state.language==='ar'?'rtl':'ltr';gateEl.innerHTML=`<div class="ag-in">${inner}</div>`;}
-function gateClose(){if(gateEl){gateEl.remove();gateEl=null;}authLocked=false;}
+function gateClose(){if(gateEl){gateEl.remove();gateEl=null;}authLocked=false;touchActive();}
 const agAvatar=a=>a.photo?`<img class="ag-av" src="${esc(a.photo)}" alt="">`:`<i class="ag-av">${esc((a.name||'?').trim().charAt(0).toUpperCase()||'?')}</i>`;
 function gateWelcome(){authLocked=true;
  gateShell(`${svcBrand()}<h2>${t('Welcome','أهلاً بك')}</h2><p class="ag-sub">${t('Sign in to protect your money and keep it synced.','سجّل الدخول لحماية أموالك ومزامنتها.')}</p><button class="ag-g" id="agG">${gLogo}<span>${t('Continue with Google','المتابعة بحساب Google')}</span></button><div class="ag-or"><span>${t('or','أو')}</span></div><button class="ag-b" id="agC">${t('Create account','إنشاء حساب')}</button><p class="ag-note">${t('Google sign-in also backs up your data to your Google Drive and restores it on a new phone.','تسجيل الدخول بـ Google ينسخ بياناتك إلى Google Drive ويستعيدها على هاتف جديد.')}</p>`);
@@ -2648,15 +2651,15 @@ function gatePin(o){let v='';
   if(Date.now()<pinBlockUntil){err(t('Too many tries. Wait a moment.','محاولات كثيرة. انتظر قليلاً.'));return;}
   if(k==='⌫')v=v.slice(0,-1);else if(v.length<PIN_LEN)v+=k;dots();err('');
   if(v.length===PIN_LEN){const pin=v,r=await o.onDone(pin);if(r===true)return;v='';dots();err(typeof r==='string'?r:'');const d=gateEl&&gateEl.querySelector('#agD');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');}}});}
-async function showUnlock(){const a=AU();if(!gOn())return;authLocked=true;const ok=await bioAvail();
+async function showUnlock(){const a=AU();if(!gOn())return;authLocked=true;const ok=a.bio?await bioAvail():false;
  const doBio=async()=>{if(await bioPrompt())gateClose();};
  if(a.mode==='google'){if(!ok){gateClose();return;}
   gateShell(`${agAvatar(a)}<h2>${t('Welcome back','أهلاً بعودتك')}${a.name?`, ${esc(a.name)}`:''}</h2><p class="ag-sub">${esc(a.email||'')}</p><button class="ag-b" id="agU">👆 ${t('Unlock','فتح')}</button>`);
-  gateEl.querySelector('#agU').onclick=doBio;void doBio();return;}
+  gateEl.querySelector('#agU').onclick=doBio;setTimeout(doBio,700);return;}
  gatePin({head:agAvatar(a),title:`${t('Welcome back','أهلاً بعودتك')}${a.name?`, ${esc(a.name)}`:''}`,sub:t('Enter your PIN','أدخل الرمز السري'),bio:ok&&a.bio,onBio:doBio,
   onDone:async pin=>{if((await pinHash(pin,a.salt))===a.pin){pinFails=0;gateClose();return true;}
    pinFails++;if(pinFails>=5){pinFails=0;pinBlockUntil=Date.now()+30000;return t('Too many tries. Wait 30 seconds.','محاولات كثيرة. انتظر 30 ثانية.');}return t('Wrong PIN','الرمز غير صحيح');}});
- if(ok&&a.bio)void doBio();}
+ if(ok&&a.bio)setTimeout(doBio,700);}
 function authVerify(){return new Promise(async res=>{const a=AU();
  if(a.mode==='local'){gatePin({title:t('Enter your PIN','أدخل الرمز السري'),sub:'',onCancel:()=>{gateClose();res(false);},onDone:async pin=>{if((await pinHash(pin,a.salt))===a.pin){gateClose();res(true);return true;}return t('Wrong PIN','الرمز غير صحيح');}});}
  else if(a.mode==='google'&&a.bio){res(await bioPrompt());}
@@ -2670,8 +2673,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  else if(k==='pin')changePin();
  else if(k==='lock'){if(gOn())void showUnlock();else alert(t('Turn on fingerprint / face unlock first.','فعّل القفل بالبصمة / الوجه أولاً.'));}
  else if(k==='out'){if(!confirm(t('Sign out? Your data stays on this phone, but you will need to sign in again.','تسجيل الخروج؟ بياناتك تبقى على الهاتف لكنك ستحتاج لتسجيل الدخول مرة أخرى.')))return;if(!(await authVerify()))return;const was=a.mode;state.auth=undefined;AU();save();if(was==='google'){try{await disconnectGoogleDrive();}catch{}}gateWelcome();}});
-function authBoot(){const a=AU();if(!a.setup)gateWelcome();else if(gOn())void showUnlock();}
-try{CapApp.addListener('appStateChange',({isActive})=>{if(!isActive)authHiddenAt=Date.now();else if(gOn()&&!authLocked&&authHiddenAt&&Date.now()-authHiddenAt>AUTH_GRACE)void showUnlock();});}catch{}
+function authBoot(){const a=AU();let crashed=false;try{crashed=localStorage.getItem(BIO_FLAG)==='1';localStorage.removeItem(BIO_FLAG);}catch{}
+ if(crashed&&a.bio){a.bio=false;save();setTimeout(()=>{try{alert(t('The app closed while asking for your fingerprint, so fingerprint / face unlock was turned off. You can turn it on again in Settings.','أُغلق التطبيق أثناء طلب البصمة، لذلك تم إيقاف القفل بالبصمة / الوجه. يمكنك تفعيله من الإعدادات.'));}catch{}},900);}
+ if(!a.setup)gateWelcome();else if(gOn()){if(Date.now()-lastActive()<AUTH_GRACE)touchActive();else void showUnlock();}}
+try{CapApp.addListener('appStateChange',({isActive})=>{if(!isActive){if(!authLocked)touchActive();}else if(gOn()&&!authLocked&&Date.now()-lastActive()>AUTH_GRACE)void showUnlock();});}catch{}
+setInterval(()=>{if(!authLocked&&gOn()&&document.visibilityState==='visible')touchActive();},30000);
 authBoot();
 render();
 {const sp0=startPage();if(sp0==='spend')openSpend();else if(sp0==='vault'){try{history.pushState({l:'v'},'')}catch{}vaultEnter();}else if(sp0==='assets'){try{history.pushState({l:'as'},'')}catch{}assetsEnter();}}
