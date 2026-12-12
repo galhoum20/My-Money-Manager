@@ -559,12 +559,37 @@ async function vaultPdf(){
  }catch(error){console.error(error);if(/cancel/i.test(String(error?.message||error)))return;alert(`${t('PDF export failed','فشل تصدير PDF')}: ${error?.message||error}`);}
 }
 const vWaSvg='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8.5c.3 2.8 3.2 5.7 6 6l1.3-1.4-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z" fill="currentColor"/></svg>';
+function vaultInsideSvg(){
+ const bar=(x,y,w=26,h=11)=>`<path d="M${x+3} ${y}L${x+w-3} ${y}L${x+w} ${y+h}L${x} ${y+h}Z" fill="url(#vgb)" stroke="#7a5200" stroke-width="1" stroke-linejoin="round"/><path d="M${x+6} ${y+2.6}H${x+w-6}" stroke="#fff8d2" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>`;
+ const cash=(x,y,w=24,h=14)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="#4a9a60" stroke="#1d5430" stroke-width="1"/><rect x="${x}" y="${y}" width="${w}" height="3.4" rx="1.5" fill="#9ad9a6"/><rect x="${x+w*.38}" y="${y}" width="${w*.24}" height="${h}" fill="#efe0a6" stroke="#9a8440" stroke-width=".6"/><path d="M${x+2} ${y+h*.55}H${x+w*.34}M${x+w*.66} ${y+h*.55}H${x+w-2}" stroke="#216b3a" stroke-width="1"/>`;
+ const coin=(x,y,r=5.2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#vgc)" stroke="#7a5200" stroke-width=".9"/><circle cx="${x}" cy="${y}" r="${(r*.6).toFixed(1)}" fill="none" stroke="#fff3b0" stroke-width=".7" opacity=".85"/>`;
+ const star=(x,y,d)=>`<path class="vt-tw" style="animation-delay:${d}s" d="M${x} ${y-7}L${x+1.8} ${y-1.8}L${x+7} ${y}L${x+1.8} ${y+1.8}L${x} ${y+7}L${x-1.8} ${y+1.8}L${x-7} ${y}L${x-1.8} ${y-1.8}Z" fill="#fffbe0"/>`;
+ let o='<defs><radialGradient id="vgbg" cx="50%" cy="58%" r="70%"><stop offset="0" stop-color="#ffecA0"/><stop offset=".38" stop-color="#d79a1c"/><stop offset=".8" stop-color="#4a2f08"/><stop offset="1" stop-color="#160e03"/></radialGradient><linearGradient id="vgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".45" stop-color="#e0aa25"/><stop offset="1" stop-color="#a8720c"/></linearGradient><radialGradient id="vgc" cx="38%" cy="32%"><stop offset="0" stop-color="#fff6c0"/><stop offset=".6" stop-color="#f0bd2e"/><stop offset="1" stop-color="#b9820f"/></radialGradient><linearGradient id="vgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5612"/><stop offset="1" stop-color="#1b1204"/></linearGradient></defs>';
+ o+='<rect width="200" height="200" fill="url(#vgbg)"/>';
+ o+='<g stroke="#00000030" stroke-width="1">'+[40,70,100,130,160].map(x=>`<path d="M${x} 0V135"/>`).join('')+'</g>';
+ o+='<path d="M100 -10L40 135H160Z" fill="#fff6c8" opacity=".13"/>';
+ o+='<rect x="0" y="134" width="200" height="70" fill="url(#vgf)"/>';
+ o+='<rect x="14" y="78" width="172" height="6" rx="2" fill="#6d7d74" stroke="#26302b"/><rect x="14" y="128" width="172" height="6" rx="2" fill="#6d7d74" stroke="#26302b"/>';
+ [[30,67],[57,67],[84,67],[43.5,56],[70.5,56],[57,45]].forEach(b=>o+=bar(b[0],b[1]));
+ o+=cash(122,64)+cash(148,64)+cash(135,50)+cash(135,36,24,14);
+ o+='<path d="M34 128c-9-3-14-12-11-21 2-6 7-9 11-11l-3-7h14l-3 7c4 2 9 5 11 11 3 9-2 18-11 21z" fill="#9a7a44" stroke="#4a3512" stroke-width="1.4"/><path d="M31 89h14" stroke="#4a3512" stroke-width="2"/><text x="40" y="118" text-anchor="middle" font-size="17" font-weight="800" fill="#ffe27a" stroke="#6b4a08" stroke-width=".6" font-family="Georgia,serif">$</text>';
+ [[86,123],[96,123],[106,123],[116,123],[91,114],[101,114],[111,114],[96,105],[106,105]].forEach(c=>o+=coin(c[0],c[1]));
+ [[134,117],[160,117],[147,106]].forEach(b=>o+=bar(b[0],b[1]));
+ o+=cash(30,144,28,16);
+ o+=bar(66,150,32,13)+bar(100,150,32,13)+bar(83,137,32,13);
+ [[150,160],[160,155],[170,160],[142,158],[154,168],[166,168],[176,166],[138,168],[148,176],[160,178],[172,177],[128,172],[60,172],[72,176],[84,178],[48,170],[96,176],[110,178],[122,177]].forEach(c=>o+=coin(c[0],c[1],6));
+ o+=cash(36,166,28,16);
+ o+=star(58,40,0)+star(158,100,.5)+star(100,96,.9)+star(120,150,.2)+star(30,150,.7);
+ return `<svg viewBox="0 0 200 200" class="vt-in-svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${o}</svg>`;
+}
 function openVault(){
  if(document.querySelector('.vt-ov'))return;
- const ov=document.createElement('div');ov.className='vt-ov';ov.innerHTML=`<div class="vt-door">${vaultSvgDoor()}</div><div class="vt-txt">${t('Opening the vault…','جارٍ فتح الخزنة…')}</div>`;document.body.appendChild(ov);
- setTimeout(()=>{vaultScroll=window.scrollY;vaultOpen=true;try{history.pushState({l:'v'},'')}catch{}render();window.scrollTo(0,0);const v=V();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);},1700);
- setTimeout(()=>ov.classList.add('open'),1250);
- setTimeout(()=>ov.remove(),2300);
+ const ov=document.createElement('div');ov.className='vt-ov';ov.innerHTML=`<div class="vt-body"><div class="vt-hole">${vaultInsideSvg()}<div class="vt-glow"></div></div><div class="vt-hinge" style="top:26%"></div><div class="vt-hinge" style="top:66%"></div><div class="vt-door"><div class="vt-df">${vaultSvgDoor()}</div><div class="vt-db"></div></div></div><div class="vt-txt">${t('Opening the vault…','جارٍ فتح الخزنة…')}</div>`;document.body.appendChild(ov);
+ setTimeout(()=>ov.classList.add('open'),1150);
+ setTimeout(()=>ov.classList.add('zoom'),2150);
+ setTimeout(()=>{vaultScroll=window.scrollY;vaultOpen=true;try{history.pushState({l:'v'},'')}catch{}render();window.scrollTo(0,0);const v=V();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);},2650);
+ setTimeout(()=>ov.classList.add('out'),2700);
+ setTimeout(()=>ov.remove(),3400);
 }
 
 /* ---- assets ---- */
@@ -1590,12 +1615,25 @@ body.fab-on #app>main{padding-bottom:100px}
 .or-info{left:12px!important;right:12px!important}
 .or-hint{left:12px;transform:none;bottom:104px;white-space:normal;max-width:190px;text-align:center}
 .vault-btn{padding:0!important;width:42px;min-width:42px;justify-content:center}.vault-btn span{display:none}
-.vt-ov{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 45%,#2c5a43,#0e2218 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:vtIn .3s ease both;perspective:900px;transition:opacity .6s ease .1s}
-.vt-door{width:min(74vw,300px);height:min(74vw,300px);filter:drop-shadow(0 14px 30px #000a);transform-origin:left center;transition:transform .7s cubic-bezier(.5,0,.3,1)}
+.vt-ov{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 45%,#2c5a43,#0e2218 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:vtIn .3s ease both;transition:opacity .55s ease}
+.vt-ov.out{opacity:0}
+.vt-body{position:relative;width:min(82vw,340px);height:min(82vw,340px);border-radius:24px;border:3px solid #c9a640;background:radial-gradient(circle at 15px 15px,#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at calc(100% - 15px) 15px,#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at 15px calc(100% - 15px),#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),linear-gradient(145deg,#3d6f53,#1d3d2e 55%,#12281d);box-shadow:0 22px 50px #000c,inset 0 0 0 6px #11291d,inset 0 0 0 8px #c9a64055;perspective:1000px;transform-origin:50% 50%;transition:transform .8s cubic-bezier(.55,0,.85,.35)}
+.vt-hole{position:absolute;left:11%;top:11%;width:78%;height:78%;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 4px #0b1a12,0 0 0 7px #c9a640,inset 0 0 26px #000}
+.vt-in-svg{width:100%;height:100%;display:block}
+.vt-glow{position:absolute;inset:0;background:radial-gradient(circle,#fff4b8d0,transparent 62%);opacity:0;transition:opacity .9s ease}
+.vt-ov.open .vt-glow{opacity:.75}
+.vt-tw{transform-box:fill-box;transform-origin:center;animation:vtTw 1.1s ease-in-out infinite}
+.vt-hinge{position:absolute;left:calc(11% - 8px);width:13px;height:24px;border-radius:3px;background:linear-gradient(90deg,#8a6a1c,#f1d98a,#b9962f);border:1px solid #6b5214;z-index:4}
+.vt-door{position:absolute;left:11%;top:11%;width:78%;height:78%;transform-origin:left center;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.5,0,.25,1);z-index:3}
+.vt-df{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.vt-db{position:absolute;inset:0;border-radius:50%;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 60% 40%,#4a5e53,#1b2a23);box-shadow:inset 0 0 0 5px #c9a64066}
+.vt-ov.open .vt-door{transform:rotateY(-115deg)}
+.vt-ov.zoom .vt-body{transform:scale(3.4)}
 .vt-svg{width:100%;height:100%;display:block}
-.vt-handle{transform-origin:100px 100px;transform-box:view-box;animation:vtSpin 1.2s cubic-bezier(.45,.05,.2,1) .25s both}
-.vt-txt{margin-top:22px;color:#f1d98a;font-weight:800;letter-spacing:.5px;font-size:15px}
-.vt-ov.open{opacity:0}.vt-ov.open .vt-door{transform:rotateY(-80deg) scale(1.15)}
+.vt-handle{transform-origin:100px 100px;transform-box:view-box;animation:vtSpin .9s cubic-bezier(.45,.05,.2,1) .25s both}
+.vt-txt{margin-top:26px;color:#f1d98a;font-weight:800;letter-spacing:.5px;font-size:15px;transition:opacity .3s}
+.vt-ov.zoom .vt-txt{opacity:0}
+@keyframes vtTw{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1.15);opacity:1}}
 @keyframes vtIn{from{opacity:0}to{opacity:1}}
 @keyframes vtSpin{from{transform:rotate(0)}to{transform:rotate(-900deg)}}
 .vault-top select{margin-inline-start:auto;max-width:120px;border-radius:14px;padding:8px;font-weight:700;border:2px solid #d8c98f;background:#fffaf0;color:#14502f}
