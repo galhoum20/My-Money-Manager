@@ -43,6 +43,14 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Add home screen widgets
+        run: |
+          DST=android/app/src/main
+          mkdir -p $DST/java/com/mymoneymanager/personal
+          cp -r android-native/res/. $DST/res/
+          cp android-native/java/*.java $DST/java/com/mymoneymanager/personal/
+          python3 android-native/patch_manifest.py $DST/AndroidManifest.xml
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:

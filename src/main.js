@@ -2681,6 +2681,9 @@ setInterval(()=>{if(!authLocked&&gOn()&&document.visibilityState==='visible')tou
 authBoot();
 render();
 {const sp0=startPage();if(sp0==='spend')openSpend();else if(sp0==='vault'){try{history.pushState({l:'v'},'')}catch{}vaultEnter();}else if(sp0==='assets'){try{history.pushState({l:'as'},'')}catch{}assetsEnter();}}
+function handleDeepLink(url){try{const u=String(url||'');if(!/^bostan:\/\//i.test(u))return;const k=u.replace(/^bostan:\/\//i,'').replace(/[\/?#].*$/,'').toLowerCase();
+ if(k==='add'){vaultOpen=false;assetsOpen=false;goAddExpense();}else if(k==='pay')goDue();else if(k==='vault'){if(vaultOpen)return;goService('vault');}}catch(e){console.error(e);}}
+try{CapApp.addListener('appUrlOpen',e=>handleDeepLink(e&&e.url));CapApp.getLaunchUrl().then(r=>{if(r&&r.url)setTimeout(()=>handleDeepLink(r.url),500);}).catch(()=>{});}catch{}
 void autoFx();
 void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false)).then(()=>syncDueReminders(true));
 try{if(Capacitor.isNativePlatform())LocalNotifications.addListener('localNotificationActionPerformed',ev=>{const a=ev&&ev.actionId;if(a==='add')goAddExpense();else if(a==='due')goDue();});}catch{}
