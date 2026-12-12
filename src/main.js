@@ -1700,6 +1700,12 @@ body.fab-on #app>main{padding-bottom:100px}
 .pt-list{margin-top:14px;display:flex;flex-direction:column;gap:6px}.pt-row{display:flex;align-items:center;gap:10px;font-size:14px}.pt-row span{flex:1;color:#5b6d5b}.pt-row button{border:0;background:none;font-size:16px}
 .hero-part{flex:none;height:44px;border-radius:22px;border:1.5px solid #d9bd6a;background:#faf3dc;color:#12402a;font-weight:800;font-size:14px;padding:0 14px;margin-inline-start:8px;white-space:nowrap}
 .hero-partnote{color:#a8741a;font-weight:800;font-size:13.5px;text-align:center;margin:2px 0 4px}
+.due-row{gap:6px!important}
+.due-row .due-ico{flex:0 0 22px!important;font-size:19px!important}
+.due-row .due-name *{white-space:normal!important;overflow-wrap:anywhere}
+.due-row .due-amt{font-size:13.5px!important;flex:none}
+.due-row .due-part{width:28px!important;height:28px!important;font-size:14px!important;margin-inline-start:0!important;flex:0 0 28px!important}
+.due-row .due-part-note{font-size:11px}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
