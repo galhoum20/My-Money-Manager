@@ -2219,7 +2219,7 @@ document.querySelectorAll('.entry[data-type="debt-view"]').forEach(el=>{const id
  document.querySelectorAll('[data-round]').forEach(b=>b.onclick=()=>{state.roundStep=Number(b.dataset.round);save();render();});
  qs('#monthlyReminderEnabled').onchange=e=>{state.monthlyReminderEnabled=e.target.checked;save();if(state.monthlyReminderEnabled)void syncMonthlyReminder(true);};
  qs('#monthlyReminderTime').onchange=e=>{state.monthlyReminderTime=e.target.value||'09:00';save()};
- {const qa=document.querySelector('#qaEnabled');if(qa)qa.onchange=()=>{state.quickNotif=qa.checked;save();void syncQuickNotif(true);};}
+ {const qa=document.querySelector('#qaEnabled');if(qa)qa.onchange=async()=>{state.quickNotif=qa.checked;save();const r=await syncQuickNotif(true,true);if(qa.checked&&r==='denied')alert(t('Notifications are blocked for this app. Open your phone Settings → Apps → Bostan → Notifications and allow them.','الإشعارات محظورة لهذا التطبيق. افتح إعدادات الهاتف ← التطبيقات ← بستان ← الإشعارات وفعّلها.'));else if(qa.checked&&r==='error')alert(t('Could not show the notification. Please try again.','تعذّر عرض الإشعار. حاول مرة أخرى.'));};}
  {const de=document.querySelector('#dnEnabled');if(de)de.onchange=()=>{state.dueNotif=de.checked;save();void syncDueReminders(true);};const dt=document.querySelector('#dnTime');if(dt)dt.onchange=()=>{state.dueNotifTime=dt.value||'09:00';save();void syncDueReminders(true);};}
  {const qe=document.querySelector('#qnEnabled');if(qe)qe.onchange=()=>{state.quoteNotif=qe.checked;save();void syncQuoteReminder(true);};document.querySelectorAll('[data-qnc]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.qnc);state.quoteNotifCount=n;state.quoteNotifTimes=QN_PRE[n].slice();save();void syncQuoteReminder(true);uiSet('fold:notifs',true);render();});document.querySelectorAll('.qnTime').forEach(inp=>inp.onchange=()=>{const a=qnTimes();a[Number(inp.dataset.qn)]=inp.value||a[Number(inp.dataset.qn)];state.quoteNotifTimes=a;save();void syncQuoteReminder(true);});}
  qs('#exportData').onclick=exportBackup;qs('#exportExcel').onclick=exportExcel;qs('#exportPdf').onclick=exportPdf;qs('#importButton').onclick=()=>qs('#importFile').click();qs('#importFile').onchange=importBackup;
@@ -2584,16 +2584,18 @@ function dueEvents(){
  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 }
 const QUICK_NID=777001;
-async function syncQuickNotif(requestPermission=false){
- if(!Capacitor.isNativePlatform())return;
+async function syncQuickNotif(requestPermission=false,force=false){
+ if(!Capacitor.isNativePlatform())return 'web';
  try{
-  try{await LocalNotifications.cancel({notifications:[{id:QUICK_NID}]});}catch{}
-  if(state.quickNotif===false)return;
-  let p=await LocalNotifications.checkPermissions();if(p.display!=='granted'&&requestPermission)p=await LocalNotifications.requestPermissions();if(p.display!=='granted')return;
+  if(state.quickNotif===false){try{await LocalNotifications.cancel({notifications:[{id:QUICK_NID}]});}catch{}return 'off';}
+  let p=await LocalNotifications.checkPermissions();if(p.display!=='granted'&&requestPermission)p=await LocalNotifications.requestPermissions();if(p.display!=='granted')return 'denied';
+  if(!force){try{const d=await LocalNotifications.getDeliveredNotifications();if((d.notifications||[]).some(n=>n.id===QUICK_NID))return 'ok';}catch{}}
   try{await LocalNotifications.createChannel({id:'quick-actions',name:t('Quick actions','إجراءات سريعة'),description:t('Always-on buttons: add expense, pay, vault','أزرار دائمة: إضافة مصروف ودفع والخزنة'),importance:2});}catch{}
   try{await LocalNotifications.registerActionTypes({types:[{id:'QUICK_ACTIONS',actions:[{id:'add',title:t('➕ Expense','➕ مصروف'),foreground:true},{id:'due',title:t('💳 Pay','💳 دفع'),foreground:true},{id:'vault',title:t('🔐 Vault','🔐 الخزنة'),foreground:true}]}]});}catch{}
-  await LocalNotifications.schedule({notifications:[{id:QUICK_NID,title:'🌳 '+t('Bostan Orchard','بستان'),body:t('Quick actions: add expense, pay, or open your vault','إجراءات سريعة: إضافة مصروف أو دفع أو فتح الخزنة'),channelId:'quick-actions',actionTypeId:'QUICK_ACTIONS',ongoing:true,autoCancel:false,schedule:{at:new Date(Date.now()+1200)},extra:{kind:'quick-actions'}}]});
- }catch(e){console.error(e);}
+  try{await LocalNotifications.cancel({notifications:[{id:QUICK_NID}]});}catch{}
+  await LocalNotifications.schedule({notifications:[{id:QUICK_NID,title:'🌳 '+t('Bostan Orchard','بستان'),body:t('Quick actions: add expense, pay, or open your vault','إجراءات سريعة: إضافة مصروف أو دفع أو فتح الخزنة'),channelId:'quick-actions',actionTypeId:'QUICK_ACTIONS',ongoing:true,autoCancel:false,extra:{kind:'quick-actions'}}]});
+  return 'ok';
+ }catch(e){console.error(e);return 'error';}
 }
 async function syncDueReminders(requestPermission=false){
  if(!Capacitor.isNativePlatform())return;
@@ -2698,7 +2700,9 @@ function handleDeepLink(url){try{const u=String(url||'');if(!/^bostan:\/\//i.tes
  if(k==='add'){vaultOpen=false;assetsOpen=false;goAddExpense();}else if(k==='pay')goDue();else if(k==='vault'){if(vaultOpen)return;goService('vault');}}catch(e){console.error(e);}}
 try{CapApp.addListener('appUrlOpen',e=>handleDeepLink(e&&e.url));CapApp.getLaunchUrl().then(r=>{if(r&&r.url)setTimeout(()=>handleDeepLink(r.url),500);}).catch(()=>{});}catch{}
 void autoFx();
-void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false)).then(()=>syncDueReminders(true)).then(()=>syncQuickNotif(true));
+void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false)).then(()=>syncDueReminders(true));
+setTimeout(()=>{void syncQuickNotif(true);},1500);
+try{CapApp.addListener('appStateChange',({isActive})=>{if(isActive)setTimeout(()=>{void syncQuickNotif(false);},600);});}catch{}
 try{if(Capacitor.isNativePlatform())LocalNotifications.addListener('localNotificationActionPerformed',ev=>{const a=ev&&ev.actionId;if(a==='add')goAddExpense();else if(a==='due')goDue();else if(a==='vault'){if(!vaultOpen)goService('vault');}});}catch{}
 if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
 function inAppBack(){
