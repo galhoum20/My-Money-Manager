@@ -3,6 +3,7 @@
     <string name="widget_quick_label">بستان - وصول سريع</string>
     <string name="widget_add_label">بستان - إضافة مصروف</string>
     <string name="widget_add">إضافة مصروف</string>
+    <string name="widget_add_short">إضافة</string>
     <string name="widget_pay">دفع</string>
     <string name="widget_vault">الخزنة</string>
 </resources>

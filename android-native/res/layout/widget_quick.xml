@@ -1,47 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wroot"
+    android:clipToOutline="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:padding="8dp"
     android:background="@drawable/widget_bg">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="1dp"
+        android:alpha="0.85"
+        android:scaleType="fitStart"
+        android:src="@drawable/bostan_tree"
+        android:contentDescription="Bostan" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="6dp">
 
     <LinearLayout
         android:id="@+id/btn_add"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="3dp"
+        android:layout_margin="2dp"
         android:background="@drawable/widget_btn_add"
         android:gravity="center"
         android:orientation="vertical">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="➕" android:textSize="24sp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_add" android:textColor="#1F4F26" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_add" android:contentDescription="@string/widget_add" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/widget_add" android:textColor="#F6EFD8" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/btn_pay"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="3dp"
+        android:layout_margin="2dp"
         android:background="@drawable/widget_btn_add"
         android:gravity="center"
         android:orientation="vertical">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💳" android:textSize="24sp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_pay" android:textColor="#1F4F26" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_pay" android:contentDescription="@string/widget_pay" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/widget_pay" android:textColor="#F6EFD8" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/btn_vault"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="3dp"
+        android:layout_margin="2dp"
         android:background="@drawable/widget_btn_add"
         android:gravity="center"
         android:orientation="vertical">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔐" android:textSize="24sp" />
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/widget_vault" android:textColor="#1F4F26" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_vault" android:contentDescription="@string/widget_vault" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/widget_vault" android:textColor="#F6EFD8" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
     </LinearLayout>
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>

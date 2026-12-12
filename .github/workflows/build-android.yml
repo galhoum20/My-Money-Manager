@@ -48,6 +48,8 @@ jobs:
           DST=android/app/src/main
           mkdir -p $DST/java/com/mymoneymanager/personal
           cp -r android-native/res/. $DST/res/
+          mkdir -p $DST/res/drawable-nodpi
+          cp src/tree.webp $DST/res/drawable-nodpi/bostan_tree.webp
           cp android-native/java/*.java $DST/java/com/mymoneymanager/personal/
           python3 android-native/patch_manifest.py $DST/AndroidManifest.xml
 

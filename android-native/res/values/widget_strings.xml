@@ -3,6 +3,7 @@
     <string name="widget_quick_label">Bostan Quick</string>
     <string name="widget_add_label">Bostan Add expense</string>
     <string name="widget_add">Add expense</string>
+    <string name="widget_add_short">Add</string>
     <string name="widget_pay">Pay</string>
     <string name="widget_vault">Vault</string>
 </resources>
