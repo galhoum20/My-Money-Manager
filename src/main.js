@@ -188,9 +188,25 @@ function historyRowHtml(h){
  const editing=editingHistory.has(h.id),label=h.type==='bill-payment'?`${t('Bill payment','سداد فاتورة')}: ${esc(h.name)}`:(h.partial?t('Partial transfer','تحويل جزئي'):t('Recorded monthly transfer','تم تسجيل تحويل شهري'));
  return `<div class="history-row"><span class="h-main">${editing?`<input type="date" class="h-date" data-hdate="${h.id}" value="${esc(h.date)}">`:esc(h.date)}<small>${label}</small></span><span class="h-side"><b>${money(h.total)}</b><button class="edit-pencil" data-hedit="${h.id}" aria-label="${t('Edit transfer date','تعديل تاريخ التحويل')}">${pencilSvg}</button></span>${editing?`<div class="h-cancel-row"><button class="h-cancel" data-hcancel="${h.id}">❌ ${t('Cancel this transfer','إلغاء هذا التحويل')}</button></div>`:''}</div>`;
 }
+function missedMonthRows(){
+ const ar=state.language==='ar',cur=todayISO().slice(0,7),tr=(state.history||[]).filter(h=>!h.type&&h.monthKey);
+ if(!tr.length)return [];
+ const start=tr.map(h=>h.monthKey).sort()[0],rows=[];
+ let [y,m]=start.split('-').map(Number);const [cy,cm]=cur.split('-').map(Number);
+ for(let n=0;n<60&&(y<cy||(y===cy&&m<cm));n++){
+  const mk=`${y}-${String(m).padStart(2,'0')}`;
+  if(!tr.some(h=>!h.partial&&h.monthKey===mk)){
+   const nm=new Date(`${mk}-01T12:00:00`).toLocaleDateString(ar?'ar-u-ca-gregory-nu-latn':'en-US',{month:'long',year:'numeric'}),done=partialDoneFor(mk),pl=monthPlan(mk);
+   const left=pl?Math.max(0,pl.total-done):0;
+   rows.push({key:mk+'-99',html:`<div class="history-row h-missed"><span class="h-main">${esc(nm)}<small>${done>0?`⚠️ ${t('Partial transfer only','تحويل جزئي فقط')} · ${t('Transferred','تم تحويل')} ${money(done)}`:`⚠️ ${t('No transfer done','لم يتم أي تحويل')}`}</small></span><span class="h-side"><b>${done>0?`${t('Left','المتبقي')} ${money(left)}`:money(0)}</b></span></div>`});
+  }
+  m++;if(m>12){m=1;y++;}
+ }
+ return rows;
+}
 function historyBody(){
- const list=state.history.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- return `${list.length?`${listToggle('history',list.length,false)}<div id="historyList" ${listOpen('history',false)?'':'hidden'}><div class="history">${list.map(historyRowHtml).join('')}</div></div>`:`<p class="empty">${t('No transfers recorded yet.','لم يتم تسجيل تحويلات بعد.')}</p>`}`;
+ const list=state.history.map(h=>({key:String(h.date),html:historyRowHtml(h)})).concat(missedMonthRows()).sort((a,b)=>b.key.localeCompare(a.key));
+ return `${list.length?`${listToggle('history',list.length,false)}<div id="historyList" ${listOpen('history',false)?'':'hidden'}><div class="history">${list.map(x=>x.html).join('')}</div></div>`:`<p class="empty">${t('No transfers recorded yet.','لم يتم تسجيل تحويلات بعد.')}</p>`}`;
 }
 const walletLogo=`<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="mmmW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc83d"/><stop offset="1" stop-color="#f08a00"/></linearGradient><linearGradient id="mmmC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f4ecd0"/></linearGradient></defs><g transform="rotate(-9 32 22)"><rect x="12" y="6" width="38" height="25" rx="5" fill="url(#mmmC)"/><rect x="17" y="12" width="13" height="4.5" rx="2.2" fill="#b8893a"/><rect x="17" y="20" width="22" height="3" rx="1.5" fill="#d9bd6a"/></g><rect x="5" y="20" width="54" height="37" rx="10" fill="url(#mmmW)"/><path d="M5 30c0-5.5 4.5-10 10-10h34a10 10 0 0 1 10 10v2H5z" fill="#ffffff" opacity=".18"/><path d="M40 33h19v15H40a7.5 7.5 0 0 1 0-15z" fill="#ffe08a"/><circle cx="45.5" cy="40.5" r="3.4" fill="#fff"/><circle cx="45.5" cy="40.5" r="1.4" fill="#f08a00"/></svg>`;
 function roundPanel(){const st=roundStep(),lab=x=>x===10?t('Nearest 10','لأقرب 10'):x===5?t('Nearest 5','لأقرب 5'):t('Nearest whole number','لأقرب عدد صحيح');return foldPanel('round','🔢',t('Rounding','التقريب'),lab(st),`<div class="seg-tabs round-opts">${[10,5,1].map(x=>`<button type="button" data-round="${x}" class="${st===x?'on':''}">${x===1?t('Whole number','عدد صحيح'):x}</button>`).join('')}</div><div class="hint">${t('Round every amount shown to the nearest 10, 5 or whole number. With 10 or 5, amounts above 0 never show as 0.','تقريب كل المبالغ المعروضة لأقرب 10 أو 5 أو عدد صحيح. مع 10 أو 5 لا تظهر المبالغ الأكبر من صفر كصفر.')}</div>`);}
@@ -1747,6 +1763,7 @@ body.fab-on #app>main{padding-bottom:100px}
 .due-row .due-part{width:28px!important;height:28px!important;font-size:14px!important;margin-inline-start:0!important;flex:0 0 28px!important}
 .due-row .due-part-note{font-size:11px}
 .ic-img{width:30px;height:30px;object-fit:contain;display:block;pointer-events:none}
+.h-missed{background:#fff3e6;border-radius:12px;padding:8px 10px!important}.h-missed .h-main small{color:#b3541e;font-weight:700}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
