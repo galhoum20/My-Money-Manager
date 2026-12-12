@@ -1,6 +1,8 @@
 import './style.css';
 import treeUrl from './tree.webp';
 import brandUrl from './brand.webp';
+import assetsUrl from './assets-icon.webp';
+import vaultUrl from './vault-icon.webp';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
@@ -567,7 +569,7 @@ function openVault(){
 
 /* ---- assets ---- */
 let assetsOpen=false,assetsScroll=0;
-const assetsIconSvg='<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M3 12L16 4l13 8z" fill="#f4c542" stroke="#9a6b00" stroke-width="1.5" stroke-linejoin="round"/><rect x="6" y="14" width="4" height="10" rx="1" fill="#35b27a" stroke="#0d3b24" stroke-width="1.2"/><rect x="14" y="14" width="4" height="10" rx="1" fill="#35b27a" stroke="#0d3b24" stroke-width="1.2"/><rect x="22" y="14" width="4" height="10" rx="1" fill="#35b27a" stroke="#0d3b24" stroke-width="1.2"/><rect x="3" y="25" width="26" height="4" rx="1.5" fill="#1f7a4a" stroke="#0d3b24" stroke-width="1.2"/><circle cx="16" cy="9.4" r="1.6" fill="#e5484d"/></svg>';
+const assetsIconSvg=`<img src="${assetsUrl}" alt="" class="ic-img" draggable="false">`;
 const ACATS=()=>[['house','🏠',t('Houses','المنازل'),'#7F77DD'],['land','🌍',t('Lands','الأراضي'),'#D85A30'],['car','🚗',t('Cars','السيارات'),'#BA7517'],['other','💎',t('Other','أخرى'),'#878787']];
 function A(){const a=state.assets=state.assets&&typeof state.assets==='object'?state.assets:{};a.items=Array.isArray(a.items)?a.items:[];a.sold=Array.isArray(a.sold)?a.sold:[];a.nid=a.nid||1;return a;}
 const aid=()=>{const a=A();return a.nid++;};
@@ -1194,7 +1196,7 @@ function renderPlan(){
  document.querySelector('#planBack').onclick=()=>{try{history.back()}catch{planOpen=false;render();}};
  document.querySelectorAll('[data-planmonth]').forEach(b=>b.onclick=()=>{const k=Number(b.dataset.planmonth);if(planExpanded.has(k))planExpanded.delete(k);else planExpanded.add(k);const y=window.scrollY;renderPlan();window.scrollTo(0,y);});
 }
-const vaultIconSvg='<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect x="2" y="3" width="28" height="23" rx="5" fill="#1f7a4a" stroke="#0d3b24" stroke-width="1.6"/><rect x="5" y="6" width="22" height="17" rx="3" fill="#35b27a"/><circle cx="16" cy="14.5" r="7" fill="#f4c542" stroke="#9a6b00" stroke-width="1.5"/><circle cx="16" cy="14.5" r="4.2" fill="#fff3c4" stroke="#9a6b00" stroke-width="1.2"/><path d="M16 14.5l3.2-3.2" stroke="#e5484d" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="14.5" r="1.3" fill="#e5484d"/><circle cx="7.4" cy="8.4" r="1" fill="#f4c542"/><circle cx="24.6" cy="8.4" r="1" fill="#f4c542"/><circle cx="7.4" cy="20.6" r="1" fill="#f4c542"/><circle cx="24.6" cy="20.6" r="1" fill="#f4c542"/><rect x="6" y="26" width="5" height="3.5" rx="1" fill="#0d3b24"/><rect x="21" y="26" width="5" height="3.5" rx="1" fill="#0d3b24"/></svg>';
+const vaultIconSvg=`<img src="${vaultUrl}" alt="" class="ic-img" draggable="false">`;
 const gearSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 function syncInfoText(){const at=Number(state.googleDriveLastSyncAt)||0;const when=at?new Date(at).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'}):(state.googleDriveLastSync||'');return when?`${t('Last sync','آخر مزامنة')}: ${when}`:t('Not synced yet','لم تتم المزامنة بعد');}
 function heroSyncHtml(){return `<div class="hero-sync">${state.googleDriveConnected?`<button class="sync-link" id="heroSync">↻ ${t('Sync now','مزامنة الآن')}</button><span id="heroSyncInfo"> · ${esc(syncInfoText())}</span>`:`<button class="sync-link" id="heroSetupSync">☁ ${t('Set up Google Drive sync','إعداد مزامنة Google Drive')}</button>`}</div>`;}
@@ -1706,6 +1708,7 @@ body.fab-on #app>main{padding-bottom:100px}
 .due-row .due-amt{font-size:13.5px!important;flex:none}
 .due-row .due-part{width:28px!important;height:28px!important;font-size:14px!important;margin-inline-start:0!important;flex:0 0 28px!important}
 .due-row .due-part-note{font-size:11px}
+.ic-img{width:30px;height:30px;object-fit:contain;display:block;pointer-events:none}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
