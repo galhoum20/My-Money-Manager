@@ -7,6 +7,7 @@ import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { App as CapApp } from '@capacitor/app';
+import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 
 const KEY = 'my-money-manager-v3';
 const oldKeys = ['my-money-manager-v2','my-money-manager-v1'];
@@ -1266,7 +1267,7 @@ function goService(k){
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('[data-svc]'):null;if(b){e.preventDefault();goService(b.dataset.svc);}});
 function renderSettings(){
  const ar=state.language==='ar';document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
- document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${namePanel()}${startPanel()}${sidePanel()}${homeArrangePanel()}${spendPanel()}${roundPanel()}${notifPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}${resetPanel()}${aboutPanel()}</main>`;
+ document.querySelector('#app').innerHTML=`<header class="top plan-top"><button class="lang-toggle" id="setBack">${ar?'›':'‹'} ${t('Back','رجوع')}</button><div class="plan-title"><h1>⚙ ${t('Settings','الإعدادات')}</h1></div></header><main>${namePanel()}${acctPanel()}${startPanel()}${sidePanel()}${homeArrangePanel()}${spendPanel()}${roundPanel()}${notifPanel()}${drivePanel()}${backupPanel()}${accountsPanel()}${resetPanel()}${aboutPanel()}</main>`;
  {const ni=qs('#userNameInput');ni.onchange=()=>{state.userName=ni.value.trim().slice(0,40);save();};}
  bindSpendSettings();
  document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{state.startPage=b.dataset.start;save();render();});
@@ -1658,6 +1659,22 @@ body.fab-on #app>main{padding-bottom:100px}
 .tp-cur{display:flex;align-items:center;justify-content:center;min-width:76px;font-weight:800;color:#24602c;background:#f3faee;border-radius:16px;border:2px solid #cfe8bf}
 .tp-list{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .tp-row{display:flex;align-items:center;gap:8px;font-size:14px}.tp-row span{flex:1;color:#4b5b4b}.tp-row b{color:#24602c}.tp-row button{border:0;background:none;font-size:16px}
+#authGate{position:fixed;inset:0;z-index:100000;background:linear-gradient(180deg,#f3faee,#dfeecf);overflow:auto;display:flex;justify-content:center;font-family:inherit;color:#1f4f26}
+.ag-in{width:100%;max-width:420px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 26px) 24px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.ag-in h2{margin:6px 0 0;font-size:24px}.ag-sub{margin:0 0 6px;color:#5b6d5b;font-size:14px;line-height:1.5}.ag-ic{font-size:46px}
+.ag-in .svc-brand{margin-bottom:0;width:100%;justify-content:center}
+.ag-g,.ag-b{width:100%;border:0;border-radius:16px;padding:15px 18px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px}
+.ag-g{background:#fff;color:#2b2b2b;box-shadow:0 2px 10px rgba(0,0,0,.14)}.ag-b{background:linear-gradient(135deg,#4caf50,#2e7d32);color:#fff;box-shadow:0 6px 16px rgba(46,125,50,.35)}
+.ag-g:disabled{opacity:.6}.ag-or{width:100%;display:flex;align-items:center;gap:10px;color:#8a9a8a;font-size:13px}.ag-or:before,.ag-or:after{content:"";flex:1;height:1px;background:#c9dcc0}
+.ag-link{border:0;background:none;color:#2e7d32;font-weight:800;font-size:14px;padding:8px}.ag-note{margin:8px 0 0;font-size:12.5px;color:#6b7c6b;line-height:1.5}
+.ag-l{width:100%;text-align:start;font-weight:800;font-size:13px;display:flex;flex-direction:column;gap:6px}.ag-l input{border:2px solid #cfe8bf;border-radius:14px;padding:13px 14px;font-size:17px;background:#fff;color:#1f4f26}
+.ag-chk{width:100%;display:flex;align-items:center;gap:10px;text-align:start;font-weight:700;font-size:14px}.ag-chk input{width:20px;height:20px}
+.ag-err{min-height:20px;color:#b3261e;font-weight:800;font-size:13.5px}
+.ag-dots{display:flex;gap:12px;margin:6px 0}.ag-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #2e7d32;background:transparent}.ag-dots i.on{background:#2e7d32}
+.ag-dots.shake{animation:agshake .35s}@keyframes agshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.ag-pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center}.ag-k{width:76px;height:62px;border:0;border-radius:18px;background:#fff;color:#1f4f26;font-size:24px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.1)}.ag-k:active{background:#e3f1d6}.ag-k.bio{font-size:26px;background:#e3f1d6}
+.ag-av{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#2e7d32;color:#fff;font-style:normal;font-weight:800;font-size:30px;display:flex;align-items:center;justify-content:center}
+.acct-card{display:flex;align-items:center;gap:12px;margin-bottom:8px}.acct-card .ag-av{width:48px;height:48px;font-size:20px}.acct-card b{display:block}.acct-card small{color:#6b7c6b}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -2276,27 +2293,29 @@ function scheduleDriveSync(){
  clearTimeout(driveSyncTimer);driveSyncTimer=setTimeout(()=>{void syncGoogleDrive(false);},1800);
 }
 function cloudPayload(){
- const {googleDriveClientId,googleDriveConnected,googleDriveEmail,googleDriveFileId,googleDriveLastSync,googleDriveStatus,...data}=state;
+ const {googleDriveClientId,googleDriveConnected,googleDriveEmail,googleDriveFileId,googleDriveLastSync,googleDriveStatus,auth,...data}=state;
  return {schemaVersion:1,updatedAt:Number(state._updatedAt)||0,deviceId:getDeviceId(),data};
 }
 async function initializeGoogleAuth(){
  if(!state.googleDriveClientId)throw new Error(t('Enter your Google Web OAuth Client ID first.','أدخل معرّف OAuth للويب من Google أولاً.'));
  GoogleAuth.initialize({clientId:state.googleDriveClientId,scopes:['profile','email',DRIVE_SCOPE],grantOfflineAccess:false});
 }
+let lastGoogleUser=null;
 async function connectGoogleDrive(){
  const input=document.querySelector('#googleDriveClientId');state.googleDriveClientId=(input?.value||state.googleDriveClientId||DEFAULT_GOOGLE_CLIENT_ID).trim();
  if(!state.googleDriveClientId){alert(t('Enter your Google Web OAuth Client ID first.','أدخل معرّف OAuth للويب من Google أولاً.'));return;}
  try{
   await initializeGoogleAuth();
-  const user=await GoogleAuth.signIn();
+  const user=await GoogleAuth.signIn();lastGoogleUser=user;
   driveAccessToken=user?.authentication?.accessToken||user?.accessToken||'';
   if(!driveAccessToken)throw new Error(t('Google did not return a Drive access token. Check the Drive appData scope and OAuth setup.','لم تُرجع Google رمز وصول إلى Drive. تحقق من نطاق appData وإعداد OAuth.'));
   state.googleDriveConnected=true;state.googleDriveEmail=user.email||user.name||'';state.googleDriveStatus='connected';localStorage.setItem(KEY,JSON.stringify(state));render();
   await syncGoogleDrive(true);
+  return true;
  }catch(error){console.error(error);
   const code=error?.code!==undefined&&error?.code!==null?String(error.code):'';const raw=String(error?.message||error)+(code?` (code ${code})`:'');
   const hint=/(^|\D)(10|12500)(\D|$)/.test(code||raw)?`\n\n${t('Google rejected this app build. The Android OAuth client SHA-1 must match the key that signed this APK.','رفضت Google نسخة التطبيق هذه. يجب أن تطابق بصمة SHA-1 في عميل Android مفتاح توقيع هذا الـ APK.')}`:'';
-  alert(`${t('Google Drive connection failed','فشل الاتصال بـ Google Drive')}: ${raw}${hint}`);}
+  alert(`${t('Google Drive connection failed','فشل الاتصال بـ Google Drive')}: ${raw}${hint}`);return false;}
 }
 async function disconnectGoogleDrive(){
  try{await GoogleAuth.signOut();}catch{}
@@ -2362,7 +2381,7 @@ async function syncGoogleDrive(showResult=false){
    const chooseCloud=remoteTime>localTime||(changedOnBothDevices&&confirm(t('Both this phone and Google Drive changed since the last sync. Press OK to use the cloud copy, or Cancel to keep this phone and upload its copy.','تم تعديل البيانات على هذا الهاتف وفي Google Drive منذ آخر مزامنة. اضغط موافق لاستخدام نسخة السحابة، أو إلغاء للاحتفاظ بنسخة الهاتف ورفعها.')));
    if(chooseCloud){
     const cloud=migrate(remote.data);
-    const connection={googleDriveClientId:state.googleDriveClientId,googleDriveConnected:true,googleDriveEmail:state.googleDriveEmail,googleDriveFileId:file.id,googleDriveLastSync:'',googleDriveLastSyncAt:0,googleDriveStatus:'syncing'};
+    const connection={auth:state.auth,googleDriveClientId:state.googleDriveClientId,googleDriveConnected:true,googleDriveEmail:state.googleDriveEmail,googleDriveFileId:file.id,googleDriveLastSync:'',googleDriveLastSyncAt:0,googleDriveStatus:'syncing'};
     state={...cloud,...connection,_updatedAt:remoteTime};
     localStorage.setItem(KEY,JSON.stringify(state));
     render();
@@ -2592,6 +2611,68 @@ function notifPanel(){
  return foldPanel('notifs','🔔',t('Notifications','الإشعارات'),`${n}/3 ${t('on','مفعلة')}`,sec('⏰',t('Due-date notifications','إشعارات مواعيد الاستحقاق'),dueBody())+sec('🗓',t('Monthly transfer reminder','تذكير التحويل الشهري'),reminderBody())+sec('💬',t('Daily quote notification','إشعار اقتباس اليوم'),quoteBody()));
 }
 function quoteBody(){const on=state.quoteNotif!==false,tm=qnTimes();return `<label class="reminder-setting"><span>${t('Send quotes every day','إرسال الاقتباس كل يوم')}</span><input id="qnEnabled" type="checkbox" ${on?'checked':''}></label><p class="hint">${t('How many times per day?','كم مرة في اليوم؟')}</p><div class="chips">${[1,2,3,4,5].map(n=>`<button type="button" class="chip ${tm.length===n?'on':''}" data-qnc="${n}">${n}×</button>`).join('')}</div>${tm.map((x,i)=>`<label>${t('Notification','الإشعار')} ${i+1} (${t('phone local time','توقيت الهاتف')})<input class="qnTime" data-qn="${i}" type="time" value="${esc(x)}"></label>`).join('')}<div class="hint">${t('Each notification has two buttons: Add expense (opens the add-expense screen) and Due payments (opens what is due this month). Scheduled for the next 14 days and refreshed each time you open the app.','في كل إشعار زرّان: إضافة مصروف (يفتح شاشة إضافة المصروف) والمستحقات (يفتح المستحق هذا الشهر). مجدول لـ 14 يومًا ويتجدد كلما فتحت التطبيق.')}</div>`;}
+/* ===== Account, Google sign-in and fingerprint / face lock ===== */
+let authLocked=false,authHiddenAt=0,gateEl=null,pinFails=0,pinBlockUntil=0;
+const AUTH_GRACE=30000,PIN_LEN=6;
+const AU=()=>{const a=state.auth&&typeof state.auth==='object'?state.auth:{};state.auth={setup:!!a.setup,mode:a.mode==='google'?'google':a.mode==='local'?'local':'',name:String(a.name||''),email:String(a.email||''),photo:String(a.photo||''),salt:String(a.salt||''),pin:String(a.pin||''),bio:!!a.bio};return state.auth;};
+const gOn=()=>{const a=AU();return a.setup&&(a.mode==='local'||(a.mode==='google'&&a.bio));};
+async function pinHash(pin,salt){try{const b=new TextEncoder().encode(salt+':'+pin),h=await crypto.subtle.digest('SHA-256',b);return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch{let h=5381;const s=salt+':'+pin;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'x'+h;}}
+const newSalt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+async function bioAvail(){try{const r=await BiometricAuth.checkBiometry();return !!(r&&(r.isAvailable||r.deviceIsSecure));}catch{return false;}}
+async function bioPrompt(){try{await BiometricAuth.authenticate({reason:t('Unlock Bostan Orchard','فتح بستان'),cancelTitle:t('Cancel','إلغاء'),allowDeviceCredential:true,androidTitle:t('Bostan Orchard','بستان'),androidSubtitle:t('Use your fingerprint, face or phone lock','استخدم بصمتك أو وجهك أو قفل الهاتف')});return true;}catch{return false;}}
+const gLogo='<svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+function gateShell(inner){if(!gateEl){gateEl=document.createElement('div');gateEl.id='authGate';document.body.appendChild(gateEl);}gateEl.dir=state.language==='ar'?'rtl':'ltr';gateEl.innerHTML=`<div class="ag-in">${inner}</div>`;}
+function gateClose(){if(gateEl){gateEl.remove();gateEl=null;}authLocked=false;}
+const agAvatar=a=>a.photo?`<img class="ag-av" src="${esc(a.photo)}" alt="">`:`<i class="ag-av">${esc((a.name||'?').trim().charAt(0).toUpperCase()||'?')}</i>`;
+function gateWelcome(){authLocked=true;
+ gateShell(`${svcBrand()}<h2>${t('Welcome','أهلاً بك')}</h2><p class="ag-sub">${t('Sign in to protect your money and keep it synced.','سجّل الدخول لحماية أموالك ومزامنتها.')}</p><button class="ag-g" id="agG">${gLogo}<span>${t('Continue with Google','المتابعة بحساب Google')}</span></button><div class="ag-or"><span>${t('or','أو')}</span></div><button class="ag-b" id="agC">${t('Create account','إنشاء حساب')}</button><p class="ag-note">${t('Google sign-in also backs up your data to your Google Drive and restores it on a new phone.','تسجيل الدخول بـ Google ينسخ بياناتك إلى Google Drive ويستعيدها على هاتف جديد.')}</p>`);
+ const g=gateEl.querySelector('#agG');
+ g.onclick=async()=>{g.disabled=true;const ok=await connectGoogleDrive();g.disabled=false;if(!ok)return;const u=lastGoogleUser||{},a=AU();Object.assign(a,{setup:true,mode:'google',name:u.givenName||u.name||'',email:u.email||state.googleDriveEmail||'',photo:u.imageUrl||'',salt:'',pin:'',bio:false});if(!state.userName&&a.name)state.userName=a.name;save();if(await bioAvail())gateBioAsk();else gateClose();};
+ gateEl.querySelector('#agC').onclick=()=>gateCreate({});}
+async function gateBioAsk(){authLocked=true;
+ gateShell(`<div class="ag-ic">👆</div><h2>${t('Unlock with fingerprint or face?','القفل ببصمة الإصبع أو الوجه؟')}</h2><p class="ag-sub">${t('Ask for it every time the app opens. Your phone lock works as a backup.','يُطلب في كل مرة يُفتح التطبيق. وقفل الهاتف يعمل كبديل.')}</p><button class="ag-b" id="agY">${t('Turn on','تفعيل')}</button><button class="ag-link" id="agN">${t('Not now','ليس الآن')}</button>`);
+ gateEl.querySelector('#agY').onclick=async()=>{if(await bioPrompt()){AU().bio=true;save();gateClose();}};
+ gateEl.querySelector('#agN').onclick=()=>gateClose();}
+async function gateCreate(c){authLocked=true;const ok=await bioAvail();
+ gateShell(`<div class="ag-ic">🌳</div><h2>${t('Create account','إنشاء حساب')}</h2><p class="ag-sub">${t('Your account is saved on this phone and protects the app with a PIN.','حسابك محفوظ على هذا الهاتف ويحمي التطبيق برمز سري.')}</p><label class="ag-l">${t('Your name','اسمك')}<input id="agN" maxlength="40" autocomplete="off" value="${esc(c.name||state.userName||'')}"></label>${ok?`<label class="ag-chk"><input type="checkbox" id="agB" ${c.bio===false?'':'checked'}><span>👆 ${t('Use fingerprint / face to unlock','استخدام البصمة / الوجه للفتح')}</span></label>`:''}<div class="ag-err" id="agE"></div><button class="ag-b" id="agNext">${t('Next','التالي')}</button><button class="ag-link" id="agBack">${t('Back','رجوع')}</button>`);
+ gateEl.querySelector('#agBack').onclick=gateWelcome;
+ gateEl.querySelector('#agNext').onclick=()=>{const name=gateEl.querySelector('#agN').value.trim(),bio=ok&&gateEl.querySelector('#agB').checked;if(!name){gateEl.querySelector('#agE').textContent=t('Please enter your name.','أدخل اسمك من فضلك.');return;}
+  gatePin({title:t('Choose a PIN','اختر رمزًا سريًا'),sub:t('6 digits you will remember','6 أرقام تتذكرها'),onCancel:()=>gateCreate({name,bio}),onDone:async p1=>{gatePin({title:t('Confirm your PIN','أكّد الرمز السري'),sub:t('Enter the same PIN again','أدخل الرمز نفسه مرة أخرى'),onCancel:()=>gateCreate({name,bio}),onDone:async p2=>{if(p2!==p1)return t('PINs do not match','الرمزان غير متطابقين');
+    let b=bio;if(b&&!(await bioPrompt()))b=false;const a=AU(),salt=newSalt();Object.assign(a,{setup:true,mode:'local',name,email:'',photo:'',salt,pin:await pinHash(p1,salt),bio:b});if(!state.userName)state.userName=name;save();gateClose();return true;}});return true;}});};}
+function gatePin(o){let v='';
+ const pad=['1','2','3','4','5','6','7','8','9',o.bio?'bio':'','0','⌫'];
+ gateShell(`${o.head||''}<h2>${o.title}</h2><p class="ag-sub">${o.sub||''}</p><div class="ag-dots" id="agD">${'<i></i>'.repeat(PIN_LEN)}</div><div class="ag-err" id="agE"></div><div class="ag-pad">${pad.map(k=>k==='bio'?`<button type="button" data-k="bio" class="ag-k bio">👆</button>`:k?`<button type="button" data-k="${k}" class="ag-k">${k}</button>`:'<span></span>').join('')}</div>${o.onCancel?`<button class="ag-link" id="agX">${t('Cancel','إلغاء')}</button>`:''}${o.extra||''}`);
+ const dots=()=>{gateEl.querySelectorAll('#agD i').forEach((d,i)=>d.classList.toggle('on',i<v.length));},err=m=>{const e=gateEl&&gateEl.querySelector('#agE');if(e)e.textContent=m||'';};
+ if(o.onCancel)gateEl.querySelector('#agX').onclick=o.onCancel;
+ gateEl.querySelectorAll('.ag-k').forEach(b=>b.onclick=async()=>{const k=b.dataset.k;if(k==='bio'){if(o.onBio)o.onBio();return;}
+  if(Date.now()<pinBlockUntil){err(t('Too many tries. Wait a moment.','محاولات كثيرة. انتظر قليلاً.'));return;}
+  if(k==='⌫')v=v.slice(0,-1);else if(v.length<PIN_LEN)v+=k;dots();err('');
+  if(v.length===PIN_LEN){const pin=v,r=await o.onDone(pin);if(r===true)return;v='';dots();err(typeof r==='string'?r:'');const d=gateEl&&gateEl.querySelector('#agD');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');}}});}
+async function showUnlock(){const a=AU();if(!gOn())return;authLocked=true;const ok=await bioAvail();
+ const doBio=async()=>{if(await bioPrompt())gateClose();};
+ if(a.mode==='google'){if(!ok){gateClose();return;}
+  gateShell(`${agAvatar(a)}<h2>${t('Welcome back','أهلاً بعودتك')}${a.name?`, ${esc(a.name)}`:''}</h2><p class="ag-sub">${esc(a.email||'')}</p><button class="ag-b" id="agU">👆 ${t('Unlock','فتح')}</button>`);
+  gateEl.querySelector('#agU').onclick=doBio;void doBio();return;}
+ gatePin({head:agAvatar(a),title:`${t('Welcome back','أهلاً بعودتك')}${a.name?`, ${esc(a.name)}`:''}`,sub:t('Enter your PIN','أدخل الرمز السري'),bio:ok&&a.bio,onBio:doBio,
+  onDone:async pin=>{if((await pinHash(pin,a.salt))===a.pin){pinFails=0;gateClose();return true;}
+   pinFails++;if(pinFails>=5){pinFails=0;pinBlockUntil=Date.now()+30000;return t('Too many tries. Wait 30 seconds.','محاولات كثيرة. انتظر 30 ثانية.');}return t('Wrong PIN','الرمز غير صحيح');}});
+ if(ok&&a.bio)void doBio();}
+function authVerify(){return new Promise(async res=>{const a=AU();
+ if(a.mode==='local'){gatePin({title:t('Enter your PIN','أدخل الرمز السري'),sub:'',onCancel:()=>{gateClose();res(false);},onDone:async pin=>{if((await pinHash(pin,a.salt))===a.pin){gateClose();res(true);return true;}return t('Wrong PIN','الرمز غير صحيح');}});}
+ else if(a.mode==='google'&&a.bio){res(await bioPrompt());}
+ else res(true);});}
+function changePin(){const a=AU();gatePin({title:t('Current PIN','الرمز الحالي'),sub:'',onCancel:gateClose,onDone:async old=>{if((await pinHash(old,a.salt))!==a.pin)return t('Wrong PIN','الرمز غير صحيح');
+ gatePin({title:t('New PIN','الرمز الجديد'),sub:'',onCancel:gateClose,onDone:async p1=>{gatePin({title:t('Confirm new PIN','أكّد الرمز الجديد'),sub:'',onCancel:gateClose,onDone:async p2=>{if(p2!==p1)return t('PINs do not match','الرمزان غير متطابقين');const s=newSalt();a.salt=s;a.pin=await pinHash(p1,s);save();gateClose();render();return true;}});return true;}});return true;}});}
+function acctPanel(){const a=AU();if(!a.setup)return '';
+ return foldPanel('acct','🔐',t('Account & security','الحساب والأمان'),esc(a.name||a.email||''),`<div class="acct-card">${agAvatar(a)}<div><b>${esc(a.name||'—')}</b><small>${a.mode==='google'?'Google · ':t('On this phone · ','على هذا الهاتف · ')}${esc(a.email||'')}</small></div></div><div class="chips"><button type="button" class="chip ${a.bio?'on':''}" data-acct="bio">👆 ${t('Fingerprint / face unlock','القفل بالبصمة / الوجه')}: ${a.bio?t('On','يعمل'):t('Off','متوقف')}</button></div><div class="chips">${a.mode==='local'?`<button type="button" class="chip" data-acct="pin">🔢 ${t('Change PIN','تغيير الرمز')}</button>`:''}<button type="button" class="chip" data-acct="lock">🔒 ${t('Lock now','قفل الآن')}</button><button type="button" class="chip" data-acct="out">↩ ${t('Sign out','تسجيل الخروج')}</button></div><p class="hint">${a.mode==='google'?t('Your data is backed up to your Google Drive.','بياناتك محفوظة في Google Drive.'):t('Tip: connect Google Drive in Settings to back up your data.','نصيحة: اربط Google Drive من الإعدادات لنسخ بياناتك احتياطيًا.')}</p>`);}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-acct]');if(!b)return;const k=b.dataset.acct,a=AU();
+ if(k==='bio'){if(a.bio){a.bio=false;save();render();return;}if(!(await bioAvail())){alert(t('No fingerprint, face or phone lock is set up on this phone.','لا توجد بصمة أو وجه أو قفل مضبوط على هذا الهاتف.'));return;}if(await bioPrompt()){a.bio=true;save();render();}}
+ else if(k==='pin')changePin();
+ else if(k==='lock'){if(gOn())void showUnlock();else alert(t('Turn on fingerprint / face unlock first.','فعّل القفل بالبصمة / الوجه أولاً.'));}
+ else if(k==='out'){if(!confirm(t('Sign out? Your data stays on this phone, but you will need to sign in again.','تسجيل الخروج؟ بياناتك تبقى على الهاتف لكنك ستحتاج لتسجيل الدخول مرة أخرى.')))return;if(!(await authVerify()))return;const was=a.mode;state.auth=undefined;AU();save();if(was==='google'){try{await disconnectGoogleDrive();}catch{}}gateWelcome();}});
+function authBoot(){const a=AU();if(!a.setup)gateWelcome();else if(gOn())void showUnlock();}
+try{CapApp.addListener('appStateChange',({isActive})=>{if(!isActive)authHiddenAt=Date.now();else if(gOn()&&!authLocked&&authHiddenAt&&Date.now()-authHiddenAt>AUTH_GRACE)void showUnlock();});}catch{}
+authBoot();
 render();
 {const sp0=startPage();if(sp0==='spend')openSpend();else if(sp0==='vault'){try{history.pushState({l:'v'},'')}catch{}vaultEnter();}else if(sp0==='assets'){try{history.pushState({l:'as'},'')}catch{}assetsEnter();}}
 void autoFx();
@@ -2599,6 +2680,7 @@ void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false)).then(()=>syncD
 try{if(Capacitor.isNativePlatform())LocalNotifications.addListener('localNotificationActionPerformed',ev=>{const a=ev&&ev.actionId;if(a==='add')goAddExpense();else if(a==='due')goDue();});}catch{}
 if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
 function inAppBack(){
+ if(authLocked){try{CapApp.exitApp()}catch{}return;}
  if(!(modalState||vaultOpen||assetsOpen||spendOpen||sectionOpen||settingsOpen||planOpen)){try{CapApp.exitApp()}catch{}return;}
  const was=[modalState,vaultOpen,assetsOpen,vSheetEl?1:0,spendOpen,spendView,!!spendSheet,sectionOpen,settingsOpen,planOpen].join('|');
  try{history.back()}catch{}
