@@ -611,13 +611,33 @@ function vaultInsideSvg(){
  o+=star(58,40,0)+star(158,100,.5)+star(100,96,.9)+star(120,150,.2)+star(30,150,.7);
  return `<svg viewBox="0 0 200 200" class="vt-in-svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${o}</svg>`;
 }
+function vaultRoomSvg(){
+ let tiles='';for(let k=-6;k<=6;k++)tiles+=`<line x1="${200+k*18}" y1="620" x2="${200+k*70}" y2="800" stroke="#ffffff14"/>`;
+ for(let r=0;r<5;r++)tiles+=`<line x1="0" y1="${630+r*r*7+r*14}" x2="400" y2="${630+r*r*7+r*14}" stroke="#ffffff10"/>`;
+ let seams='';for(let k=1;k<5;k++)seams+=`<line x1="${k*80}" y1="0" x2="${k*80}" y2="620" stroke="#00000030"/><line x1="${k*80+1.5}" y1="0" x2="${k*80+1.5}" y2="620" stroke="#ffffff10"/>`;
+ let riv='';for(let k=0;k<9;k++){riv+=`<circle cx="22" cy="${80+k*62}" r="2.2" fill="#9aa4ae"/><circle cx="378" cy="${80+k*62}" r="2.2" fill="#9aa4ae"/>`;}
+ return `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="vrWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3138"/><stop offset=".7" stop-color="#46505a"/><stop offset="1" stop-color="#2d343b"/></linearGradient><linearGradient id="vrFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#252b31"/><stop offset="1" stop-color="#0d1013"/></linearGradient><radialGradient id="vrSpot" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient><linearGradient id="vrBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient></defs>
+ <rect width="400" height="620" fill="url(#vrWall)"/>${seams}
+ <rect y="620" width="400" height="180" fill="url(#vrFloor)"/>${tiles}
+ <rect y="612" width="400" height="9" fill="#d9a521"/><path d="M0 612 h400 v9 h-400z" fill="url(#vrStripe)" opacity="0"/>${Array.from({length:14},(_,k)=>`<polygon points="${k*30},612 ${k*30+15},612 ${k*30+7},621 ${k*30-8},621" fill="#1b1f24"/>`).join('')}
+ <rect x="0" y="0" width="400" height="26" fill="#161a1f"/><rect x="40" y="22" width="130" height="8" rx="3" fill="#fff6d6" class="vr-lamp"/><rect x="230" y="22" width="130" height="8" rx="3" fill="#fff6d6" class="vr-lamp"/>
+ <polygon points="40,30 170,30 230,420 -20,420" fill="url(#vrBeam)" opacity=".35"/><polygon points="230,30 360,30 420,420 170,420" fill="url(#vrBeam)" opacity=".35"/>
+ <rect width="400" height="620" fill="url(#vrSpot)"/>
+ <rect x="0" y="26" width="34" height="594" fill="#3b444d"/><rect x="366" y="26" width="34" height="594" fill="#3b444d"/><rect x="34" y="26" width="3" height="594" fill="#00000050"/><rect x="363" y="26" width="3" height="594" fill="#00000050"/>${riv}
+ <g transform="translate(318 50)"><rect width="46" height="22" rx="5" fill="#222a31" stroke="#6b7782"/><circle cx="38" cy="11" r="4" fill="#e23b3b" class="vr-led"/><rect x="-8" y="6" width="10" height="10" fill="#6b7782"/></g>
+ <g transform="translate(46 330)"><rect width="30" height="54" rx="5" fill="#1e252b" stroke="#6b7782"/><rect x="5" y="6" width="20" height="8" fill="#3fd17f" opacity=".85"/>${[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${5+c*7}" y="${20+r*9}" width="5" height="6" rx="1" fill="#8a96a1"/>`).join('')).join('')}</g>
+ <g transform="translate(330 250)"><rect width="30" height="40" rx="4" fill="#1e252b" stroke="#6b7782"/><circle cx="15" cy="14" r="5" fill="#e23b3b" class="vr-led"/><text x="15" y="32" font-size="7" fill="#c3ccd4" text-anchor="middle" font-family="sans-serif">ALARM</text></g>
+ <rect x="60" y="600" width="280" height="12" fill="#00000040"/>
+ <ellipse cx="200" cy="700" rx="150" ry="22" fill="#ffe9b0" opacity=".08"/>
+ </svg>`;
+}
 function openVault(){
  if(document.querySelector('.vt-ov'))return;
- const ov=document.createElement('div');ov.className='vt-ov';ov.innerHTML=`<div class="vt-body"><div class="vt-hole">${vaultInsideSvg()}<div class="vt-glow"></div></div><div class="vt-hinge" style="top:26%"></div><div class="vt-hinge" style="top:66%"></div><div class="vt-door"><div class="vt-df">${vaultSvgDoor()}</div><div class="vt-db"></div></div></div><div class="vt-txt">${t('Opening the vault…','جارٍ فتح الخزنة…')}</div>`;document.body.appendChild(ov);
- setTimeout(()=>ov.classList.add('open'),1150);
- setTimeout(()=>ov.classList.add('zoom'),2150);
- setTimeout(()=>{vaultScroll=window.scrollY;vaultOpen=true;try{history.pushState({l:'v'},'')}catch{}render();window.scrollTo(0,0);const v=V();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);},2650);
- setTimeout(()=>ov.classList.add('out'),2700);
+ const ov=document.createElement('div');ov.className='vt-ov';ov.innerHTML=`<div class="vt-room">${vaultRoomSvg()}</div><div class="vt-body"><div class="vt-hole">${vaultInsideSvg()}<div class="vt-glow"></div></div><div class="vt-hinge" style="top:26%"></div><div class="vt-hinge" style="top:66%"></div><div class="vt-door"><div class="vt-df">${vaultSvgDoor()}</div><div class="vt-db"></div></div></div><div class="vt-txt">${t('Opening the vault…','جارٍ فتح الخزنة…')}</div>`;document.body.appendChild(ov);
+ setTimeout(()=>ov.classList.add('open'),600);
+ setTimeout(()=>ov.classList.add('zoom'),1100);
+ setTimeout(()=>{vaultScroll=window.scrollY;vaultOpen=true;try{history.pushState({l:'v'},'')}catch{}render();window.scrollTo(0,0);const v=V();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);},1500);
+ setTimeout(()=>ov.classList.add('out'),1550);
  setTimeout(()=>ov.remove(),3400);
 }
 
@@ -635,26 +655,36 @@ const assetsOnlyTotal=()=>ACATS().reduce((s,c)=>s+aCatTotal(c[0]),0);
 const netWorth=()=>vaultAllTotal()+assetsOnlyTotal()-debtsLeft();
 function assetsEnterNow(){assetsScroll=window.scrollY;assetsOpen=true;try{history.pushState({l:'as'},'')}catch{}render();window.scrollTo(0,0);}
 function palaceSvg(){
- const dome=(cx,cy,r,id)=>`<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy} Z" fill="url(#plDome)" stroke="#b8902f" stroke-width="1.2"/><path d="M${cx-r*0.55} ${cy-r*0.5} A${r*0.7} ${r*0.7} 0 0 1 ${cx} ${cy-r} " fill="none" stroke="#ffffff66" stroke-width="2"/>`;
- const fin=(cx,y)=>`<rect x="${cx-1.2}" y="${y-14}" width="2.4" height="14" fill="#d4af37"/><circle cx="${cx}" cy="${y-17}" r="5" fill="#e6c14a"/><circle cx="${cx+1.8}" cy="${y-17.6}" r="4.1" fill="#12304a" class="pl-cut"/>`;
- const arch=(x,y,w,h)=>`<path d="M${x} ${y+h} V${y+w/2} A${w/2} ${w/2} 0 0 1 ${x+w} ${y+w/2} V${y+h} Z" fill="#7b5a2a" opacity=".55" stroke="#c9a94e" stroke-width="1"/>`;
- let win='';for(let i=0;i<5;i++){win+=arch(88+i*0,150,0,0);}
- const wins=[84,102,248,266].map(x=>arch(x,150,10,26)).join('')+[22,40,58,298,316,334].map(x=>arch(x,196,9,22)).join('');
- const towers=[[56],[304]].map(([cx])=>`<rect x="${cx-12}" y="70" width="24" height="112" fill="#f1dca8" stroke="#c9a94e" stroke-width="1.2"/><rect x="${cx-14}" y="66" width="28" height="7" fill="#e3c775"/><path d="M${cx-13} 66 C${cx-13} 44 ${cx} 38 ${cx} 26 C${cx} 38 ${cx+13} 44 ${cx+13} 66 Z" fill="url(#plDome)" stroke="#b8902f" stroke-width="1.2"/>${fin(cx,26)}${arch(cx-4,84,8,18)}${arch(cx-4,112,8,18)}`).join('');
- return `<svg class="pl-svg" viewBox="0 0 360 300" aria-hidden="true"><defs><linearGradient id="plDome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fc1a0"/><stop offset=".55" stop-color="#1f8a70"/><stop offset="1" stop-color="#13564a"/></linearGradient><linearGradient id="plWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf0cf"/><stop offset="1" stop-color="#ead29a"/></linearGradient><radialGradient id="plLight" cx="50%" cy="60%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#e8a93a"/></radialGradient></defs>
- <rect x="0" y="262" width="360" height="40" fill="#cdbb8d"/>
- <rect x="8" y="176" width="344" height="86" fill="url(#plWall)" stroke="#c9a94e" stroke-width="1.2"/><rect x="8" y="170" width="344" height="8" fill="#e3c775"/>
- ${towers}
- <rect x="80" y="104" width="200" height="158" fill="url(#plWall)" stroke="#c9a94e" stroke-width="1.4"/><rect x="76" y="98" width="208" height="9" fill="#e3c775" stroke="#c9a94e"/>
- <rect x="150" y="82" width="60" height="18" fill="#f1dca8" stroke="#c9a94e"/>${dome(180,82,40,'a')}${fin(180,42)}
- ${dome(106,98,18,'b')}${dome(254,98,18,'c')}
- ${wins}
- <path d="M138 262 V178 A42 42 0 0 1 222 178 V262 Z" fill="#f6e4ad" stroke="#b8902f" stroke-width="2.4"/>
- <path d="M148 262 V180 A32 32 0 0 1 212 180 V262 Z" fill="url(#plLight)" class="pl-light"/>
- <g class="pl-dl"><path d="M148 262 V180 A16 16 0 0 1 180 180 V262 Z" fill="#7a4a1f" stroke="#d4af37" stroke-width="2"/><circle cx="174" cy="226" r="2.4" fill="#e6c14a"/><path d="M164 200 V250 M154 210 V250" stroke="#5c3512" stroke-width="1.2"/></g>
- <g class="pl-dr"><path d="M180 262 V180 A16 16 0 0 1 212 180 V262 Z" fill="#7a4a1f" stroke="#d4af37" stroke-width="2"/><circle cx="186" cy="226" r="2.4" fill="#e6c14a"/><path d="M196 200 V250 M206 210 V250" stroke="#5c3512" stroke-width="1.2"/></g>
- <polygon points="120,262 240,262 250,272 110,272" fill="#e6d3a0"/><polygon points="110,272 250,272 262,284 98,284" fill="#d9c48a"/><polygon points="98,284 262,284 276,298 84,298" fill="#cdb67a"/>
- <path d="M60 262 V250 M20 262 V250" stroke="#c9a94e"/>
+ const pane=(x,y,w,h,lit)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lit?'url(#plGlow)':'url(#plGlass)'}"/>`;
+ let tw='';[84,112,140].forEach(y=>{for(let k=0;k<4;k++)tw+=pane(134+k*23,y,20,22,(k+(y/28|0))%3!==0);});
+ let fins='';for(let k=0;k<9;k++)fins+=`<rect x="${128+k*13}" y="64" width="2.2" height="104" fill="#d8dde2"/>`;
+ const wing=x=>{let w='';for(let k=0;k<4;k++)w+=pane(x+10+k*21,204,17,36,k%2===0);return `<rect x="${x}" y="192" width="100" height="70" fill="#f4f6f7"/><rect x="${x-8}" y="184" width="116" height="9" fill="#2a3340"/><rect x="${x-8}" y="193" width="116" height="2" fill="#d4af37"/>${w}`;};
+ const sky=[[-6,150,34],[26,120,26],[52,168,30],[84,138,22],[258,142,26],[286,112,30],[318,160,28],[344,132,24]].map(([x,y,w])=>{let lw='';for(let r=0;r<Math.floor((262-y)/14);r++)for(let c=0;c<Math.floor(w/9);c++)if((r*7+c*3+x)%4!==0)lw+=`<rect x="${x+3+c*9}" y="${y+5+r*14}" width="4" height="6" fill="#ffd978" opacity=".75"/>`;return `<rect x="${x}" y="${y}" width="${w}" height="${262-y}" fill="#18264d"/>${lw}`;}).join('');
+ const palm=(x,h,sc)=>{let f='';[[-26,-6],[-20,-18],[-6,-24],[8,-24],[22,-16],[28,-4],[-30,6],[30,8]].forEach(([dx,dy])=>{f+=`<path d="M${x} ${262-h} q${dx*0.6} ${dy-8} ${dx} ${dy+10}" fill="none" stroke="#2f8a4e" stroke-width="${4.4*sc}" stroke-linecap="round"/><path d="M${x} ${262-h} q${dx*0.5} ${dy-4} ${dx*0.9} ${dy+14}" fill="none" stroke="#3fae66" stroke-width="${1.6*sc}" stroke-linecap="round"/>`;});return `<path d="M${x} 264 q${6*sc} ${-h/2} ${2*sc} ${-h+2}" fill="none" stroke="#6e4b2c" stroke-width="${5*sc}" stroke-linecap="round"/>${f}<circle cx="${x}" cy="${262-h+3}" r="${3*sc}" fill="#8a5a2a"/>`;};
+ const lamp=x=>`<rect x="${x-1}" y="238" width="2.2" height="28" fill="#4b5560"/><circle cx="${x}" cy="236" r="9" fill="#ffe08a" opacity=".28"/><circle cx="${x}" cy="236" r="3.6" fill="#fff0b0"/>`;
+ return `<svg class="pl-svg" viewBox="0 0 360 300" aria-hidden="true"><defs><linearGradient id="plGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f94b8"/><stop offset="1" stop-color="#1e3a5c"/></linearGradient><linearGradient id="plGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c2"/><stop offset="1" stop-color="#f3b24a"/></linearGradient><linearGradient id="plWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe4e8"/></linearGradient><radialGradient id="plLight" cx="50%" cy="65%" r="75%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffe08a"/><stop offset="1" stop-color="#eaa43a"/></radialGradient><linearGradient id="plPool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb4d6"/><stop offset="1" stop-color="#2a4a73"/></linearGradient><linearGradient id="plLawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c8a4c"/><stop offset="1" stop-color="#1f5a33"/></linearGradient></defs>
+ ${sky}
+ <rect x="-20" y="262" width="400" height="40" fill="url(#plLawn)"/>
+ ${wing(8)}${wing(252)}
+ <rect x="112" y="56" width="136" height="206" fill="url(#plWall)"/>
+ <rect x="104" y="48" width="152" height="9" fill="#2a3340"/><rect x="104" y="57" width="152" height="2" fill="#d4af37"/>
+ ${fins}${tw}
+ <rect x="138" y="36" width="84" height="12" fill="#f4f6f7"/><rect x="132" y="30" width="96" height="7" fill="#2a3340"/>
+ <rect x="179" y="6" width="2.4" height="26" fill="#aab4bd"/><circle cx="180.2" cy="6" r="4" fill="#e6c14a"/>
+ <rect x="112" y="164" width="136" height="8" fill="#2a3340"/><rect x="112" y="172" width="136" height="2.4" fill="#d4af37"/>
+ <rect x="142" y="174" width="76" height="88" fill="#1a232d"/>
+ <rect x="147" y="178" width="66" height="84" fill="url(#plLight)" class="pl-light"/>
+ <g class="pl-dl"><rect x="147" y="178" width="33" height="84" fill="url(#plGlass)" opacity=".92"/><rect x="147" y="178" width="33" height="84" fill="none" stroke="#c9d3dc" stroke-width="1.6"/><rect x="171" y="214" width="3" height="18" fill="#d4af37"/></g>
+ <g class="pl-dr"><rect x="180" y="178" width="33" height="84" fill="url(#plGlass)" opacity=".92"/><rect x="180" y="178" width="33" height="84" fill="none" stroke="#c9d3dc" stroke-width="1.6"/><rect x="186" y="214" width="3" height="18" fill="#d4af37"/></g>
+ ${[118,134,150,166,182,198,214,230,246].map(x=>`<circle cx="${x}" cy="168.5" r="1.6" fill="#ffe9a0"/>`).join('')}
+ <polygon points="130,262 230,262 262,300 98,300" fill="#d9d2c0"/><polygon points="150,262 210,262 226,300 134,300" fill="#e8e2d2"/>
+ <path d="M152 270 H208 M148 278 H212 M143 288 H217" stroke="#c4bca8" stroke-width="1"/>
+ <rect x="44" y="276" width="62" height="18" rx="3" fill="url(#plPool)"/><rect x="254" y="276" width="62" height="18" rx="3" fill="url(#plPool)"/>
+ <rect x="52" y="281" width="30" height="1.6" fill="#fff" opacity=".6"/><rect x="274" y="281" width="30" height="1.6" fill="#fff" opacity=".6"/>
+ <rect x="0" y="262" width="40" height="14" rx="6" fill="#215f35"/><rect x="320" y="262" width="40" height="14" rx="6" fill="#215f35"/>
+ <rect x="118" y="256" width="8" height="8" rx="3" fill="#2c7a45"/><rect x="234" y="256" width="8" height="8" rx="3" fill="#2c7a45"/>
+ ${palm(22,92,1)}${palm(340,104,1.1)}${palm(62,60,.75)}${palm(300,58,.75)}
+ ${lamp(112)}${lamp(248)}${lamp(96)}${lamp(264)}
  </svg>`;
 }
 function openAssets(){
@@ -663,12 +693,12 @@ function openAssets(){
  const ov=document.createElement('div');ov.className='pl-ov';
  ov.innerHTML=`${st}<div class="pl-moon"></div><div class="pl-body">${palaceSvg()}</div><div class="pl-flash"></div><div class="pl-txt">🏛 ${t('Entering the palace…','جارٍ دخول القصر…')}</div>`;
  document.body.appendChild(ov);
- setTimeout(()=>ov.classList.add('go'),60);
- setTimeout(()=>ov.classList.add('open'),1250);
- setTimeout(()=>ov.classList.add('zoom'),2000);
- setTimeout(assetsEnterNow,2900);
- setTimeout(()=>ov.classList.add('out'),2950);
- setTimeout(()=>ov.remove(),3700);
+ setTimeout(()=>ov.classList.add('go'),40);
+ setTimeout(()=>ov.classList.add('open'),650);
+ setTimeout(()=>ov.classList.add('zoom'),1150);
+ setTimeout(assetsEnterNow,1750);
+ setTimeout(()=>ov.classList.add('out'),1800);
+ setTimeout(()=>ov.remove(),2400);
 }
 function assetsEnter(){assetsScroll=0;assetsOpen=true;render();window.scrollTo(0,0);}
 function aDestHtml(v){const has=v.wallets.length;return `<div class="v-lbl">${t('The money you get','المبلغ الذي ستحصل عليه')}</div>
@@ -1059,13 +1089,13 @@ function spendEnterNow(){spendScroll=window.scrollY;spendOpen=true;spendView='ma
 function openSpend(){
  if(document.querySelector('.sx-ov'))return;
  const K=spSky().kind,night=K==='night',r=spRng(7);let st='';
- if(night)for(let i=0;i<46;i++)st+=`<i class="sx-star" style="left:${(r()*98).toFixed(1)}%;top:${(r()*62).toFixed(1)}%;animation-delay:${(0.2+r()*1.6).toFixed(2)}s"></i>`;
+ if(night)for(let i=0;i<46;i++)st+=`<i class="sx-star" style="left:${(r()*98).toFixed(1)}%;top:${(r()*62).toFixed(1)}%;animation-delay:${(0.05+r()*0.8).toFixed(2)}s"></i>`;
  const ov=document.createElement('div');ov.className='sx-ov sx-'+K;ov.style.background=spSky().bg;
  ov.innerHTML=`${st}${night?'<div class="sx-moon"></div>':'<div class="sx-rays"></div><div class="sx-sun"></div><i class="sx-cloud c1"></i><i class="sx-cloud c2"></i>'}<div class="sx-hill h1"></div><div class="sx-hill h2"></div><div class="sx-txt">🍃 ${t('Opening spending…','جارٍ فتح المصروف…')}</div>`;
  document.body.appendChild(ov);
- setTimeout(spendEnterNow,2300);
- setTimeout(()=>ov.classList.add('out'),2350);
- setTimeout(()=>ov.remove(),3050);
+ setTimeout(spendEnterNow,1250);
+ setTimeout(()=>ov.classList.add('out'),1300);
+ setTimeout(()=>ov.remove(),1850);
 }
 function spRow(e,del){const c=spCat(e.cat);return `<div class="sp-row"><span class="sp-ic" style="${c[4]?'background:'+c[4]+'22':''}">${c[1]}</span><span class="sp-nm">${esc(spName(c))}${e.note?`<small>${esc(e.note)}</small>`:''}</span><b>${spM(e.amount)}${e.cur?`<small>${esc(String(e.orig))} ${esc(e.cur)}</small>`:''}</b>${del?`<button class="sp-x" data-spdel="${e.id}" aria-label="${t('Delete','حذف')}">✕</button>`:''}</div>`;}
 const spMr=n=>`${(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})} ${state.currency}`;
@@ -1720,20 +1750,20 @@ body.fab-on #app>main{padding-bottom:100px}
 .vault-btn{padding:0!important;width:42px;min-width:42px;justify-content:center}.vault-btn span{display:none}
 .vt-ov{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 45%,#2c5a43,#0e2218 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:vtIn .3s ease both;transition:opacity .55s ease}
 .vt-ov.out{opacity:0}
-.vt-body{position:relative;width:min(82vw,340px);height:min(82vw,340px);border-radius:24px;border:3px solid #c9a640;background:radial-gradient(circle at 15px 15px,#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at calc(100% - 15px) 15px,#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at 15px calc(100% - 15px),#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),linear-gradient(145deg,#3d6f53,#1d3d2e 55%,#12281d);box-shadow:0 22px 50px #000c,inset 0 0 0 6px #11291d,inset 0 0 0 8px #c9a64055;perspective:1000px;transform-origin:50% 50%;transition:transform .8s cubic-bezier(.55,0,.85,.35)}
+.vt-body{position:relative;width:min(82vw,340px);height:min(82vw,340px);border-radius:24px;border:3px solid #c9a640;background:radial-gradient(circle at 15px 15px,#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at calc(100% - 15px) 15px,#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at 15px calc(100% - 15px),#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#f1d98a 0 4px,#8a6a1c 5px,transparent 6px),linear-gradient(145deg,#3d6f53,#1d3d2e 55%,#12281d);box-shadow:0 22px 50px #000c,inset 0 0 0 6px #11291d,inset 0 0 0 8px #c9a64055;perspective:1000px;transform-origin:50% 50%;transition:transform .45s cubic-bezier(.55,0,.85,.35)}
 .vt-hole{position:absolute;left:11%;top:11%;width:78%;height:78%;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 4px #0b1a12,0 0 0 7px #c9a640,inset 0 0 26px #000}
 .vt-in-svg{width:100%;height:100%;display:block}
-.vt-glow{position:absolute;inset:0;background:radial-gradient(circle,#fff4b8d0,transparent 62%);opacity:0;transition:opacity .9s ease}
+.vt-glow{position:absolute;inset:0;background:radial-gradient(circle,#fff4b8d0,transparent 62%);opacity:0;transition:opacity .5s ease}
 .vt-ov.open .vt-glow{opacity:.75}
 .vt-tw{transform-box:fill-box;transform-origin:center;animation:vtTw 1.1s ease-in-out infinite}
 .vt-hinge{position:absolute;left:calc(11% - 8px);width:13px;height:24px;border-radius:3px;background:linear-gradient(90deg,#8a6a1c,#f1d98a,#b9962f);border:1px solid #6b5214;z-index:4}
-.vt-door{position:absolute;left:11%;top:11%;width:78%;height:78%;transform-origin:left center;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.5,0,.25,1);z-index:3}
+.vt-door{position:absolute;left:11%;top:11%;width:78%;height:78%;transform-origin:left center;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.5,0,.25,1);z-index:3}
 .vt-df{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .vt-db{position:absolute;inset:0;border-radius:50%;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 60% 40%,#4a5e53,#1b2a23);box-shadow:inset 0 0 0 5px #c9a64066}
 .vt-ov.open .vt-door{transform:rotateY(-115deg)}
 .vt-ov.zoom .vt-body{transform:scale(3.4)}
 .vt-svg{width:100%;height:100%;display:block}
-.vt-handle{transform-origin:100px 100px;transform-box:view-box;animation:vtSpin .9s cubic-bezier(.45,.05,.2,1) .25s both}
+.vt-handle{transform-origin:100px 100px;transform-box:view-box;animation:vtSpin .5s cubic-bezier(.45,.05,.2,1) .1s both}
 .vt-txt{margin-top:26px;color:#f1d98a;font-weight:800;letter-spacing:.5px;font-size:15px;transition:opacity .3s}
 .vt-ov.zoom .vt-txt{opacity:0}
 @keyframes vtTw{0%,100%{transform:scale(.4);opacity:.3}50%{transform:scale(1.15);opacity:1}}
@@ -1913,44 +1943,54 @@ body.has-bnav{padding-bottom:calc(96px + var(--sab))!important}
 body.gate-open::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);background:#14502f;z-index:100001}
 
 /* ===== spending sun/moon and palace transitions ===== */
-.sx-ov{position:fixed;inset:0;z-index:99999;overflow:hidden;transition:opacity .65s ease;animation:vtIn .3s ease both}
+.sx-ov{position:fixed;inset:0;z-index:99999;overflow:hidden;transition:opacity .45s ease;animation:vtIn .3s ease both}
 .sx-ov.out{opacity:0}
 .sx-hill{position:absolute;left:-10%;right:-10%;border-radius:50% 50% 0 0}
 .sx-hill.h1{bottom:-14vh;height:34vh;background:#5fae57;box-shadow:inset 0 14px 30px #ffffff22}
 .sx-hill.h2{bottom:-20vh;height:34vh;left:-40%;right:20%;background:#3f8f4b}
 .sx-night .sx-hill.h1{background:#14402f}.sx-night .sx-hill.h2{background:#0d2f24}
 .sx-dusk .sx-hill.h1,.sx-dawn .sx-hill.h1{background:#6d9b4a}.sx-dusk .sx-hill.h2,.sx-dawn .sx-hill.h2{background:#4b7d3d}
-.sx-sun{position:absolute;left:50%;top:40%;width:116px;height:116px;margin-left:-58px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffbd0,#ffd54a 56%,#ffb300);box-shadow:0 0 0 14px #ffd54a30,0 0 70px 30px #ffd54a77,0 0 160px 80px #ffe9a044;opacity:0;transform:translateY(62vh) scale(.7);animation:sxRise 2.1s cubic-bezier(.18,.72,.2,1) .15s forwards}
+.sx-sun{position:absolute;left:50%;top:40%;width:116px;height:116px;margin-left:-58px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffbd0,#ffd54a 56%,#ffb300);box-shadow:0 0 0 14px #ffd54a30,0 0 70px 30px #ffd54a77,0 0 160px 80px #ffe9a044;opacity:0;transform:translateY(62vh) scale(.7);animation:sxRise 1.1s cubic-bezier(.18,.72,.2,1) .05s forwards}
 .sx-dusk .sx-sun,.sx-dawn .sx-sun{background:radial-gradient(circle at 38% 36%,#fff0c0,#ffa94a 58%,#ef6a2e);box-shadow:0 0 0 14px #ff9a4a30,0 0 70px 30px #ff9a4a77,0 0 160px 80px #ffb36a44}
 @keyframes sxRise{0%{opacity:0;transform:translateY(62vh) scale(.7)}30%{opacity:1}100%{opacity:1;transform:translateY(-4vh) scale(1)}}
-.sx-rays{position:absolute;left:50%;top:40%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,#ffffff00 0 9deg,#fff6c455 9deg 18deg);border-radius:50%;opacity:0;animation:sxRays 2.4s ease .5s forwards;-webkit-mask-image:radial-gradient(circle,#000 0,#0000 38%);mask-image:radial-gradient(circle,#000 0,#0000 38%);transform:translateY(8vh)}
+.sx-rays{position:absolute;left:50%;top:40%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,#ffffff00 0 9deg,#fff6c455 9deg 18deg);border-radius:50%;opacity:0;animation:sxRays 1.3s ease .25s forwards;-webkit-mask-image:radial-gradient(circle,#000 0,#0000 38%);mask-image:radial-gradient(circle,#000 0,#0000 38%);transform:translateY(8vh)}
 @keyframes sxRays{from{opacity:0;transform:translateY(8vh) rotate(0)}to{opacity:.75;transform:translateY(8vh) rotate(24deg)}}
-.sx-cloud{position:absolute;width:110px;height:34px;border-radius:30px;background:#ffffffcc;filter:blur(.4px);opacity:0;animation:sxCloud 2.6s ease .3s forwards}
+.sx-cloud{position:absolute;width:110px;height:34px;border-radius:30px;background:#ffffffcc;filter:blur(.4px);opacity:0;animation:sxCloud 1.4s ease .15s forwards}
 .sx-cloud:before{content:'';position:absolute;left:18px;top:-16px;width:46px;height:40px;border-radius:50%;background:inherit}
 .sx-cloud.c1{top:22%;left:8%}.sx-cloud.c2{top:30%;right:6%;transform:scale(.8)}
 @keyframes sxCloud{from{opacity:0;margin-left:-30px}to{opacity:.95;margin-left:20px}}
-.sx-moon{position:absolute;left:50%;top:26%;width:104px;height:104px;margin-left:-52px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff,#eef1f8 60%,#c8d3e6);box-shadow:0 0 0 12px #ffffff14,0 0 60px 24px #cfe0ff55,0 0 140px 60px #9ec0ff22,inset -16px -10px 0 -4px #d5ddeb;opacity:0;transform:scale(.55);animation:sxMoon 2s ease .25s forwards}
+.sx-moon{position:absolute;left:50%;top:26%;width:104px;height:104px;margin-left:-52px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff,#eef1f8 60%,#c8d3e6);box-shadow:0 0 0 12px #ffffff14,0 0 60px 24px #cfe0ff55,0 0 140px 60px #9ec0ff22,inset -16px -10px 0 -4px #d5ddeb;opacity:0;transform:scale(.55);animation:sxMoon 1.05s ease .1s forwards}
 @keyframes sxMoon{0%{opacity:0;transform:scale(.55) translateY(18px)}100%{opacity:1;transform:scale(1) translateY(0)}}
-.sx-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:sxStar 2.4s ease forwards}
+.sx-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:sxStar 1.3s ease forwards}
 @keyframes sxStar{0%{opacity:0;transform:scale(.3)}60%{opacity:1}100%{opacity:.85;transform:scale(1)}}
 .sx-txt{position:absolute;left:0;right:0;bottom:11vh;text-align:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:.4px;text-shadow:0 2px 8px #0006}
 .pl-ov{position:fixed;inset:0;z-index:99999;overflow:hidden;background:linear-gradient(180deg,#0f1f4a 0%,#2b3f7a 38%,#c98a5a 78%,#f2c27a 100%);display:flex;align-items:flex-end;justify-content:center;transition:opacity .7s ease;animation:vtIn .3s ease both}
 .pl-ov.out{opacity:0}
 .pl-star{position:absolute;width:2.6px;height:2.6px;border-radius:50%;background:#fff;opacity:.2;animation:spTwinkle 2.4s ease-in-out infinite}
 .pl-moon{position:absolute;top:9%;right:14%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#e9eef7 60%,#c5d0e2);box-shadow:0 0 30px 10px #cfe0ff44}
-.pl-body{width:min(112vw,520px);margin-bottom:12vh;transform-origin:50% 86%;transform:scale(.95);transition:transform 2.2s cubic-bezier(.4,.1,.3,1)}
+.pl-body{width:min(112vw,520px);margin-bottom:12vh;transform-origin:50% 86%;transform:scale(.95);transition:transform 1.2s cubic-bezier(.4,.1,.3,1)}
 .pl-ov.go .pl-body{transform:scale(1.22)}
-.pl-ov.zoom .pl-body{transform:scale(7.5);transition:transform 1s cubic-bezier(.6,0,.9,.6)}
+.pl-ov.zoom .pl-body{transform:scale(7.5);transition:transform .6s cubic-bezier(.6,0,.9,.6)}
 .pl-svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 18px #00000055)}
 .pl-light{opacity:.55;transition:opacity 1s}
 .pl-ov.open .pl-light{opacity:1;filter:brightness(1.25)}
-.pl-dl,.pl-dr{transition:transform 1s cubic-bezier(.5,0,.3,1);transform-box:fill-box}
+.pl-dl,.pl-dr{transition:transform .55s cubic-bezier(.5,0,.3,1);transform-box:fill-box}
 .pl-dl{transform-origin:0 50%}.pl-dr{transform-origin:100% 50%}
 .pl-ov.open .pl-dl,.pl-ov.open .pl-dr{transform:scaleX(.08)}
 .pl-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 78%,#fffbe3,#ffe08a 45%,#ffe08a00 75%);opacity:0;transition:opacity .9s ease .1s;pointer-events:none}
 .pl-ov.zoom .pl-flash{opacity:1}
 .pl-txt{position:absolute;left:0;right:0;top:9vh;text-align:center;color:#f6e3a1;font-weight:800;font-size:15px;letter-spacing:.5px;transition:opacity .3s;text-shadow:0 2px 8px #0008}
 .pl-ov.zoom .pl-txt{opacity:0}
+.vt-ov{background:#14181c!important}
+.vt-room{position:absolute;inset:0;z-index:0;transition:transform .7s ease}
+.vt-room svg{width:100%;height:100%;display:block}
+.vt-ov .vt-body,.vt-ov .vt-txt{position:relative;z-index:2}
+.vt-ov.zoom .vt-room{transform:scale(1.25)}
+.vr-led{animation:vrBlink 1.2s steps(2,end) infinite}
+@keyframes vrBlink{50%{opacity:.15}}
+.vr-lamp{animation:vrFlick 2.4s ease-in-out infinite}
+@keyframes vrFlick{0%,100%{opacity:1}48%{opacity:.85}52%{opacity:1}}
+.pl-ov::after{content:'';position:absolute;left:0;right:0;bottom:0;height:13.5vh;background:linear-gradient(#1f5a33,#12351f);z-index:0}.pl-ov .pl-body{position:relative;z-index:1}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
