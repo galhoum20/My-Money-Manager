@@ -1541,6 +1541,7 @@ document.addEventListener('click',()=>document.querySelectorAll('.catpick-list')
 try{let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;enhanceCats();});}).observe(document.documentElement,{childList:true,subtree:true});}catch{}
 try{const as=document.createElement('style');as.textContent='.art{background-image:url('+artEnUrl+')}.art-ar{background-image:url('+artBgUrl+')}header.top.main-top.art{background-image:url('+artEnUrl+')!important;background-size:cover!important;background-position:center bottom!important;background-repeat:no-repeat!important;background-color:#14502f!important;border-radius:0 0 26px 26px}header.top.main-top.art.art-ar{background-image:url('+artBgUrl+')!important}';(document.head||document.documentElement).appendChild(as);}catch{}
 const bnIc={home:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.2h2.7V20h5.1v-5.6h3.4V20h5.1v-8.8h2.7z"/></svg>',plan:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5 20V10h3.4v10zm5.3 0V4h3.4v16zm5.3 0v-7H19v7z"/></svg>',set:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',inf:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 15h-2.4v-6.4h2.4zM12 9.1a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg>'};
+function applyInsets(){try{if(window.BostanInsets){const r=document.documentElement;r.style.setProperty('--sat',window.BostanInsets.top()+'px');r.style.setProperty('--sab',window.BostanInsets.bottom()+'px');}}catch{}}
 function bnavGo(k){
  try{if(modalState)closeModal();}catch{}
  if(k==='add'){openModal({type:'addchoice'});return;}
@@ -1552,6 +1553,7 @@ function bnavGo(k){
  if(k==='about')setTimeout(()=>{const el=document.querySelector('.about-panel');if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},120);
 }
 function updateBnav(key){
+ applyInsets();
  let b=document.querySelector('#bnav');
  if(!b){b=document.createElement('nav');b.id='bnav';document.body.appendChild(b);b.onclick=e=>{const x=e.target.closest&&e.target.closest('[data-bn]');if(x)bnavGo(x.dataset.bn);};}
  const on=key==='h'?'home':key==='p'?'plan':key==='s'?'set':'';
@@ -1839,6 +1841,26 @@ header.top.main-top.art{display:block!important;position:relative;aspect-ratio:8
 #bnav .bn-add i{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3f9459,#14502f);color:#fff;font-style:normal;font-size:36px;line-height:1;box-shadow:0 6px 16px rgba(20,80,47,.4),0 0 0 4px #fff}
 body.has-bnav{padding-bottom:96px}
 .modal-back{z-index:200!important}
+
+/* ===== edge-to-edge ===== */
+:root{--sat:0px;--sab:0px}
+header.top.main-top.art{aspect-ratio:auto!important;height:calc(100vw*0.4008 + var(--sat))!important;background-size:100% auto!important;background-color:#11492a!important}
+header.top.main-top.art.art-ar{background-size:100% auto!important}
+.main-top.art .top-tools{top:calc(10px + var(--sat))!important}
+.main-top.art.art-ar .brand-center{top:calc(14px + var(--sat))!important}
+header.top.plan-top.vault-top{position:absolute!important;left:0;right:0;top:0;z-index:6;background:transparent!important;border:0!important;box-shadow:none!important;padding:calc(var(--sat) + 10px) 12px 0!important}
+.vault-top .plan-title{display:none!important}
+.vault-top .lang-toggle,.vault-top select{background:#ffffffee!important;color:#12402a!important;border:1px solid #fff!important;border-radius:999px!important;height:34px;min-height:34px;padding:0 14px!important;font-size:12.5px;box-shadow:0 2px 8px #0003}
+.vault-page{padding-top:0!important}
+.vault-page .svc-brand.art{margin:0 -14px 0!important;height:calc(100vw*0.4008 + var(--sat))!important;aspect-ratio:auto!important;border-radius:0 0 26px 26px!important;background-size:100% auto!important;background-color:#11492a}
+.vault-page .svc-brand.art.art-ar .svc-ar{top:calc(14px + var(--sat))!important}
+header.top.plan-top:not(.vault-top){padding-top:calc(var(--sat) + 15px)!important}
+.sp-top{padding-top:calc(var(--sat) + 14px)!important}.sp-top-main{padding-top:calc(var(--sat) + 64px)!important}
+#bnav{padding-bottom:calc(8px + var(--sab))!important}
+body.has-bnav{padding-bottom:calc(96px + var(--sab))!important}
+.modal-back{padding-bottom:var(--sab)}
+#authGate{padding-top:var(--sat);padding-bottom:var(--sab)}
+body.gate-open::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);background:#14502f;z-index:100001}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -2910,8 +2932,8 @@ const newSalt=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 async function bioAvail(){return bioGuard(async()=>{try{const r=await BiometricAuth.checkBiometry();return !!(r&&(r.isAvailable||r.deviceIsSecure));}catch{return false;}});}
 async function bioPrompt(){return bioGuard(async()=>{try{await BiometricAuth.authenticate({reason:t('Unlock Bostan Orchard','فتح بستان'),cancelTitle:t('Cancel','إلغاء'),allowDeviceCredential:true,androidTitle:t('Bostan Orchard','بستان'),androidSubtitle:t('Use your fingerprint, face or phone lock','استخدم بصمتك أو وجهك أو قفل الهاتف')});return true;}catch{return false;}});}
 const gLogo='<svg viewBox="0 0 48 48" width="22" height="22"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
-function gateShell(inner){if(!gateEl){gateEl=document.createElement('div');gateEl.id='authGate';document.body.appendChild(gateEl);}gateEl.dir=state.language==='ar'?'rtl':'ltr';gateEl.innerHTML=`<div class="ag-in">${inner}</div>`;}
-function gateClose(){if(gateEl){gateEl.remove();gateEl=null;}authLocked=false;touchActive();}
+function gateShell(inner){document.body.classList.add('gate-open');if(!gateEl){gateEl=document.createElement('div');gateEl.id='authGate';document.body.appendChild(gateEl);}gateEl.dir=state.language==='ar'?'rtl':'ltr';gateEl.innerHTML=`<div class="ag-in">${inner}</div>`;}
+function gateClose(){document.body.classList.remove('gate-open');if(gateEl){gateEl.remove();gateEl=null;}authLocked=false;touchActive();}
 const agAvatar=a=>a.photo?`<img class="ag-av" src="${esc(a.photo)}" alt="">`:`<i class="ag-av">${esc((a.name||'?').trim().charAt(0).toUpperCase()||'?')}</i>`;
 function gateWelcome(){authLocked=true;
  gateShell(`${svcBrand()}<h2>${t('Welcome','أهلاً بك')}</h2><p class="ag-sub">${t('Sign in to protect your money and keep it synced.','سجّل الدخول لحماية أموالك ومزامنتها.')}</p><button class="ag-g" id="agG">${gLogo}<span>${t('Continue with Google','المتابعة بحساب Google')}</span></button><div class="ag-or"><span>${t('or','أو')}</span></div><button class="ag-b" id="agC">${t('Create account','إنشاء حساب')}</button><p class="ag-note">${t('Google sign-in also backs up your data to your Google Drive and restores it on a new phone.','تسجيل الدخول بـ Google ينسخ بياناتك إلى Google Drive ويستعيدها على هاتف جديد.')}</p>`);
