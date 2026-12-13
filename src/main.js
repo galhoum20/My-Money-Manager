@@ -2187,7 +2187,7 @@ const FM=()=>{const f=state.free=state.free||{};const c=(v,d)=>{v=Number(v);retu
 const fr2=v=>Math.round(v*100)/100;
 const FB=['fixed','annual','emerg','save','daily'];
 const entAlloc=e=>e.alloc||{daily:fxConvert(num(e.amount),e.currency||'SAR',state.currency)};
-function freeFilled(){return extraIncomeItems().reduce((a,e)=>{const al=entAlloc(e);FB.forEach(k=>{a[k]+=num(al[k]);});return a;},{fixed:0,annual:0,emerg:0,save:0,daily:0});}
+function freeFilled(){const a={fixed:0,annual:0,emerg:0,save:0,daily:0};let run=0;extraIncomeItems().forEach(e=>{const X=fxConvert(num(e.amount),e.currency||'SAR',state.currency);run+=X;if(e.alloc){FB.forEach(k=>{a[k]+=num(e.alloc[k]);});return;}const tg=freeTargets(run);let rem=X;['fixed','annual','emerg','save'].forEach(k=>{const need=Math.max(0,tg[k]-a[k]),v=fr2(Math.min(rem,need));a[k]+=v;rem=fr2(rem-v);});a.daily+=Math.max(0,rem);});return a;}
 function freeIsAnnual(i){const it=partItem(i);if(!it)return false;return i.kind==='bill'?billFreq(it)>1:i.kind==='subscription'?it.period==='yearly':false;}
 const freeFixedTarget=()=>dueThisMonth().filter(i=>!freeIsAnnual(i)).reduce((a,i)=>a+num(i.full),0);
 const freeAnnualTarget=()=>state.bills.filter(b=>billFreq(b)>1).reduce((a,b)=>a+billAnnualApp(b)/12,0)+(state.subscriptions||[]).filter(x=>x.period==='yearly').reduce((a,x)=>a+subMonthlyIn(x,state.currency),0);
