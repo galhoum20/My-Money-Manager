@@ -633,7 +633,43 @@ const vaultAllTotal=()=>goldTotal()+moneyTotal()+stocksTotal();
 const debtsLeft=()=>{const v=V();return fxConvert((state.debts||[]).reduce((a,d)=>a+debtSchedule(d).filter(r=>!r.paid).reduce((s,r)=>s+Math.max(0,r.amount-partSum(d,r.date)),0),0),state.currency,v.cur);};
 const assetsOnlyTotal=()=>ACATS().reduce((s,c)=>s+aCatTotal(c[0]),0);
 const netWorth=()=>vaultAllTotal()+assetsOnlyTotal()-debtsLeft();
-function openAssets(){assetsScroll=window.scrollY;assetsOpen=true;try{history.pushState({l:'as'},'')}catch{}render();window.scrollTo(0,0);}
+function assetsEnterNow(){assetsScroll=window.scrollY;assetsOpen=true;try{history.pushState({l:'as'},'')}catch{}render();window.scrollTo(0,0);}
+function palaceSvg(){
+ const dome=(cx,cy,r,id)=>`<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy} Z" fill="url(#plDome)" stroke="#b8902f" stroke-width="1.2"/><path d="M${cx-r*0.55} ${cy-r*0.5} A${r*0.7} ${r*0.7} 0 0 1 ${cx} ${cy-r} " fill="none" stroke="#ffffff66" stroke-width="2"/>`;
+ const fin=(cx,y)=>`<rect x="${cx-1.2}" y="${y-14}" width="2.4" height="14" fill="#d4af37"/><circle cx="${cx}" cy="${y-17}" r="5" fill="#e6c14a"/><circle cx="${cx+1.8}" cy="${y-17.6}" r="4.1" fill="#12304a" class="pl-cut"/>`;
+ const arch=(x,y,w,h)=>`<path d="M${x} ${y+h} V${y+w/2} A${w/2} ${w/2} 0 0 1 ${x+w} ${y+w/2} V${y+h} Z" fill="#7b5a2a" opacity=".55" stroke="#c9a94e" stroke-width="1"/>`;
+ let win='';for(let i=0;i<5;i++){win+=arch(88+i*0,150,0,0);}
+ const wins=[84,102,248,266].map(x=>arch(x,150,10,26)).join('')+[22,40,58,298,316,334].map(x=>arch(x,196,9,22)).join('');
+ const towers=[[56],[304]].map(([cx])=>`<rect x="${cx-12}" y="70" width="24" height="112" fill="#f1dca8" stroke="#c9a94e" stroke-width="1.2"/><rect x="${cx-14}" y="66" width="28" height="7" fill="#e3c775"/><path d="M${cx-13} 66 C${cx-13} 44 ${cx} 38 ${cx} 26 C${cx} 38 ${cx+13} 44 ${cx+13} 66 Z" fill="url(#plDome)" stroke="#b8902f" stroke-width="1.2"/>${fin(cx,26)}${arch(cx-4,84,8,18)}${arch(cx-4,112,8,18)}`).join('');
+ return `<svg class="pl-svg" viewBox="0 0 360 300" aria-hidden="true"><defs><linearGradient id="plDome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fc1a0"/><stop offset=".55" stop-color="#1f8a70"/><stop offset="1" stop-color="#13564a"/></linearGradient><linearGradient id="plWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf0cf"/><stop offset="1" stop-color="#ead29a"/></linearGradient><radialGradient id="plLight" cx="50%" cy="60%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#e8a93a"/></radialGradient></defs>
+ <rect x="0" y="262" width="360" height="40" fill="#cdbb8d"/>
+ <rect x="8" y="176" width="344" height="86" fill="url(#plWall)" stroke="#c9a94e" stroke-width="1.2"/><rect x="8" y="170" width="344" height="8" fill="#e3c775"/>
+ ${towers}
+ <rect x="80" y="104" width="200" height="158" fill="url(#plWall)" stroke="#c9a94e" stroke-width="1.4"/><rect x="76" y="98" width="208" height="9" fill="#e3c775" stroke="#c9a94e"/>
+ <rect x="150" y="82" width="60" height="18" fill="#f1dca8" stroke="#c9a94e"/>${dome(180,82,40,'a')}${fin(180,42)}
+ ${dome(106,98,18,'b')}${dome(254,98,18,'c')}
+ ${wins}
+ <path d="M138 262 V178 A42 42 0 0 1 222 178 V262 Z" fill="#f6e4ad" stroke="#b8902f" stroke-width="2.4"/>
+ <path d="M148 262 V180 A32 32 0 0 1 212 180 V262 Z" fill="url(#plLight)" class="pl-light"/>
+ <g class="pl-dl"><path d="M148 262 V180 A16 16 0 0 1 180 180 V262 Z" fill="#7a4a1f" stroke="#d4af37" stroke-width="2"/><circle cx="174" cy="226" r="2.4" fill="#e6c14a"/><path d="M164 200 V250 M154 210 V250" stroke="#5c3512" stroke-width="1.2"/></g>
+ <g class="pl-dr"><path d="M180 262 V180 A16 16 0 0 1 212 180 V262 Z" fill="#7a4a1f" stroke="#d4af37" stroke-width="2"/><circle cx="186" cy="226" r="2.4" fill="#e6c14a"/><path d="M196 200 V250 M206 210 V250" stroke="#5c3512" stroke-width="1.2"/></g>
+ <polygon points="120,262 240,262 250,272 110,272" fill="#e6d3a0"/><polygon points="110,272 250,272 262,284 98,284" fill="#d9c48a"/><polygon points="98,284 262,284 276,298 84,298" fill="#cdb67a"/>
+ <path d="M60 262 V250 M20 262 V250" stroke="#c9a94e"/>
+ </svg>`;
+}
+function openAssets(){
+ if(document.querySelector('.pl-ov'))return;
+ const r=spRng(11);let st='';for(let i=0;i<40;i++)st+=`<i class="pl-star" style="left:${(r()*98).toFixed(1)}%;top:${(r()*46).toFixed(1)}%;animation-delay:${(r()*2).toFixed(2)}s"></i>`;
+ const ov=document.createElement('div');ov.className='pl-ov';
+ ov.innerHTML=`${st}<div class="pl-moon"></div><div class="pl-body">${palaceSvg()}</div><div class="pl-flash"></div><div class="pl-txt">🏛 ${t('Entering the palace…','جارٍ دخول القصر…')}</div>`;
+ document.body.appendChild(ov);
+ setTimeout(()=>ov.classList.add('go'),60);
+ setTimeout(()=>ov.classList.add('open'),1250);
+ setTimeout(()=>ov.classList.add('zoom'),2000);
+ setTimeout(assetsEnterNow,2900);
+ setTimeout(()=>ov.classList.add('out'),2950);
+ setTimeout(()=>ov.remove(),3700);
+}
 function assetsEnter(){assetsScroll=0;assetsOpen=true;render();window.scrollTo(0,0);}
 function aDestHtml(v){const has=v.wallets.length;return `<div class="v-lbl">${t('The money you get','المبلغ الذي ستحصل عليه')}</div>
  <div class="v-seg" id="asDest"><button type="button" class="${has?'on':''}" data-d="wallet" ${has?'':'disabled'}>💵 ${t('Add to a wallet','إضافته لمحفظة')}</button><button type="button" class="${has?'':'on'}" data-d="spent">🛍 ${t('I spent it','صرفته')}</button></div>
@@ -1019,7 +1055,18 @@ function bindSpendSettings(){document.querySelectorAll('[data-spbm]').forEach(b=
  const dc=document.querySelector('#spDefCur');if(dc)dc.onchange=()=>{state.spend.defCur=dc.value===state.currency?'':dc.value;save();render();};
  [['#spTripFrom','from'],['#spTripTo','to'],['#spTripCur','cur']].forEach(([q,k])=>{const el=document.querySelector(q);if(el)el.onchange=()=>{state.spend.trip[k]=el.value;if(k==='from'&&state.spend.trip.to&&state.spend.trip.to<el.value)state.spend.trip.to=el.value;save();render();};});
  const tc=document.querySelector('#spTripClear');if(tc)tc.onclick=()=>{state.spend.trip={from:'',to:'',cur:''};save();render();};}
-function openSpend(){spendScroll=window.scrollY;spendOpen=true;spendView='main';spendDay=null;spendWeek=0;spendGrid=false;try{history.pushState({l:'sp'},'')}catch{}render();window.scrollTo(0,0);}
+function spendEnterNow(){spendScroll=window.scrollY;spendOpen=true;spendView='main';spendDay=null;spendWeek=0;spendGrid=false;try{history.pushState({l:'sp'},'')}catch{}render();window.scrollTo(0,0);}
+function openSpend(){
+ if(document.querySelector('.sx-ov'))return;
+ const K=spSky().kind,night=K==='night',r=spRng(7);let st='';
+ if(night)for(let i=0;i<46;i++)st+=`<i class="sx-star" style="left:${(r()*98).toFixed(1)}%;top:${(r()*62).toFixed(1)}%;animation-delay:${(0.2+r()*1.6).toFixed(2)}s"></i>`;
+ const ov=document.createElement('div');ov.className='sx-ov sx-'+K;ov.style.background=spSky().bg;
+ ov.innerHTML=`${st}${night?'<div class="sx-moon"></div>':'<div class="sx-rays"></div><div class="sx-sun"></div><i class="sx-cloud c1"></i><i class="sx-cloud c2"></i>'}<div class="sx-hill h1"></div><div class="sx-hill h2"></div><div class="sx-txt">🍃 ${t('Opening spending…','جارٍ فتح المصروف…')}</div>`;
+ document.body.appendChild(ov);
+ setTimeout(spendEnterNow,2300);
+ setTimeout(()=>ov.classList.add('out'),2350);
+ setTimeout(()=>ov.remove(),3050);
+}
 function spRow(e,del){const c=spCat(e.cat);return `<div class="sp-row"><span class="sp-ic" style="${c[4]?'background:'+c[4]+'22':''}">${c[1]}</span><span class="sp-nm">${esc(spName(c))}${e.note?`<small>${esc(e.note)}</small>`:''}</span><b>${spM(e.amount)}${e.cur?`<small>${esc(String(e.orig))} ${esc(e.cur)}</small>`:''}</b>${del?`<button class="sp-x" data-spdel="${e.id}" aria-label="${t('Delete','حذف')}">✕</button>`:''}</div>`;}
 const spMr=n=>`${(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})} ${state.currency}`;
 function spReport(range){const today=todayISO();let from,to,label;
@@ -1328,6 +1375,9 @@ function goService(k){
  const cur=vaultOpen?'vault':assetsOpen?'assets':spendOpen?'spend':'home';if(k===cur)return;
  const was=vaultOpen||assetsOpen||spendOpen;vaultOpen=false;assetsOpen=false;spendOpen=false;spendSheet=null;
  if(k==='home'){render();window.scrollTo(0,0);return;}
+ if(k==='vault'&&!was){openVault();return;}
+ if(k==='spend'&&!was){openSpend();return;}
+ if(k==='assets'&&!was){openAssets();return;}
  try{const st={l:k==='vault'?'v':k==='assets'?'as':'sp'};if(was)history.replaceState(st,'');else history.pushState(st,'');}catch{}
  if(k==='spend'){spendScroll=0;spendOpen=true;spendView='main';spendDay=null;spendWeek=0;spendGrid=false;render();window.scrollTo(0,0);}
  else if(k==='assets')assetsEnter();
@@ -1861,6 +1911,46 @@ body.has-bnav{padding-bottom:calc(96px + var(--sab))!important}
 .modal-back{padding-bottom:var(--sab)}
 #authGate{padding-top:var(--sat);padding-bottom:var(--sab)}
 body.gate-open::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--sat);background:#14502f;z-index:100001}
+
+/* ===== spending sun/moon and palace transitions ===== */
+.sx-ov{position:fixed;inset:0;z-index:99999;overflow:hidden;transition:opacity .65s ease;animation:vtIn .3s ease both}
+.sx-ov.out{opacity:0}
+.sx-hill{position:absolute;left:-10%;right:-10%;border-radius:50% 50% 0 0}
+.sx-hill.h1{bottom:-14vh;height:34vh;background:#5fae57;box-shadow:inset 0 14px 30px #ffffff22}
+.sx-hill.h2{bottom:-20vh;height:34vh;left:-40%;right:20%;background:#3f8f4b}
+.sx-night .sx-hill.h1{background:#14402f}.sx-night .sx-hill.h2{background:#0d2f24}
+.sx-dusk .sx-hill.h1,.sx-dawn .sx-hill.h1{background:#6d9b4a}.sx-dusk .sx-hill.h2,.sx-dawn .sx-hill.h2{background:#4b7d3d}
+.sx-sun{position:absolute;left:50%;top:40%;width:116px;height:116px;margin-left:-58px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffbd0,#ffd54a 56%,#ffb300);box-shadow:0 0 0 14px #ffd54a30,0 0 70px 30px #ffd54a77,0 0 160px 80px #ffe9a044;opacity:0;transform:translateY(62vh) scale(.7);animation:sxRise 2.1s cubic-bezier(.18,.72,.2,1) .15s forwards}
+.sx-dusk .sx-sun,.sx-dawn .sx-sun{background:radial-gradient(circle at 38% 36%,#fff0c0,#ffa94a 58%,#ef6a2e);box-shadow:0 0 0 14px #ff9a4a30,0 0 70px 30px #ff9a4a77,0 0 160px 80px #ffb36a44}
+@keyframes sxRise{0%{opacity:0;transform:translateY(62vh) scale(.7)}30%{opacity:1}100%{opacity:1;transform:translateY(-4vh) scale(1)}}
+.sx-rays{position:absolute;left:50%;top:40%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,#ffffff00 0 9deg,#fff6c455 9deg 18deg);border-radius:50%;opacity:0;animation:sxRays 2.4s ease .5s forwards;-webkit-mask-image:radial-gradient(circle,#000 0,#0000 38%);mask-image:radial-gradient(circle,#000 0,#0000 38%);transform:translateY(8vh)}
+@keyframes sxRays{from{opacity:0;transform:translateY(8vh) rotate(0)}to{opacity:.75;transform:translateY(8vh) rotate(24deg)}}
+.sx-cloud{position:absolute;width:110px;height:34px;border-radius:30px;background:#ffffffcc;filter:blur(.4px);opacity:0;animation:sxCloud 2.6s ease .3s forwards}
+.sx-cloud:before{content:'';position:absolute;left:18px;top:-16px;width:46px;height:40px;border-radius:50%;background:inherit}
+.sx-cloud.c1{top:22%;left:8%}.sx-cloud.c2{top:30%;right:6%;transform:scale(.8)}
+@keyframes sxCloud{from{opacity:0;margin-left:-30px}to{opacity:.95;margin-left:20px}}
+.sx-moon{position:absolute;left:50%;top:26%;width:104px;height:104px;margin-left:-52px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fff,#eef1f8 60%,#c8d3e6);box-shadow:0 0 0 12px #ffffff14,0 0 60px 24px #cfe0ff55,0 0 140px 60px #9ec0ff22,inset -16px -10px 0 -4px #d5ddeb;opacity:0;transform:scale(.55);animation:sxMoon 2s ease .25s forwards}
+@keyframes sxMoon{0%{opacity:0;transform:scale(.55) translateY(18px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.sx-star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:sxStar 2.4s ease forwards}
+@keyframes sxStar{0%{opacity:0;transform:scale(.3)}60%{opacity:1}100%{opacity:.85;transform:scale(1)}}
+.sx-txt{position:absolute;left:0;right:0;bottom:11vh;text-align:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:.4px;text-shadow:0 2px 8px #0006}
+.pl-ov{position:fixed;inset:0;z-index:99999;overflow:hidden;background:linear-gradient(180deg,#0f1f4a 0%,#2b3f7a 38%,#c98a5a 78%,#f2c27a 100%);display:flex;align-items:flex-end;justify-content:center;transition:opacity .7s ease;animation:vtIn .3s ease both}
+.pl-ov.out{opacity:0}
+.pl-star{position:absolute;width:2.6px;height:2.6px;border-radius:50%;background:#fff;opacity:.2;animation:spTwinkle 2.4s ease-in-out infinite}
+.pl-moon{position:absolute;top:9%;right:14%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#e9eef7 60%,#c5d0e2);box-shadow:0 0 30px 10px #cfe0ff44}
+.pl-body{width:min(112vw,520px);margin-bottom:12vh;transform-origin:50% 86%;transform:scale(.95);transition:transform 2.2s cubic-bezier(.4,.1,.3,1)}
+.pl-ov.go .pl-body{transform:scale(1.22)}
+.pl-ov.zoom .pl-body{transform:scale(7.5);transition:transform 1s cubic-bezier(.6,0,.9,.6)}
+.pl-svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 10px 18px #00000055)}
+.pl-light{opacity:.55;transition:opacity 1s}
+.pl-ov.open .pl-light{opacity:1;filter:brightness(1.25)}
+.pl-dl,.pl-dr{transition:transform 1s cubic-bezier(.5,0,.3,1);transform-box:fill-box}
+.pl-dl{transform-origin:0 50%}.pl-dr{transform-origin:100% 50%}
+.pl-ov.open .pl-dl,.pl-ov.open .pl-dr{transform:scaleX(.08)}
+.pl-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 78%,#fffbe3,#ffe08a 45%,#ffe08a00 75%);opacity:0;transition:opacity .9s ease .1s;pointer-events:none}
+.pl-ov.zoom .pl-flash{opacity:1}
+.pl-txt{position:absolute;left:0;right:0;top:9vh;text-align:center;color:#f6e3a1;font-weight:800;font-size:15px;letter-spacing:.5px;transition:opacity .3s;text-shadow:0 2px 8px #0008}
+.pl-ov.zoom .pl-txt{opacity:0}
 .main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
@@ -2988,7 +3078,7 @@ try{CapApp.addListener('appStateChange',({isActive})=>{if(!isActive){if(!authLoc
 setInterval(()=>{if(!authLocked&&gOn()&&document.visibilityState==='visible')touchActive();},30000);
 authBoot();
 render();
-{const sp0=startPage();if(sp0==='spend')openSpend();else if(sp0==='vault'){try{history.pushState({l:'v'},'')}catch{}vaultEnter();}else if(sp0==='assets'){try{history.pushState({l:'as'},'')}catch{}assetsEnter();}}
+{const sp0=startPage();if(sp0==='spend')spendEnterNow();else if(sp0==='vault'){try{history.pushState({l:'v'},'')}catch{}vaultEnter();}else if(sp0==='assets'){try{history.pushState({l:'as'},'')}catch{}assetsEnter();}}
 function handleDeepLink(url){try{const u=String(url||'');if(!/^bostan:\/\//i.test(u))return;const k=u.replace(/^bostan:\/\//i,'').replace(/[\/?#].*$/,'').toLowerCase();
  if(k==='add'){vaultOpen=false;assetsOpen=false;goAddExpense();}else if(k==='pay')goDue();else if(k==='vault'){if(vaultOpen)return;goService('vault');}}catch(e){console.error(e);}}
 try{CapApp.addListener('appUrlOpen',e=>handleDeepLink(e&&e.url));CapApp.getLaunchUrl().then(r=>{if(r&&r.url)setTimeout(()=>handleDeepLink(r.url),500);}).catch(()=>{});}catch{}
