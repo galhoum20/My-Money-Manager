@@ -1,6 +1,8 @@
 import './style.css';
 import treeUrl from './tree.webp';
 import brandUrl from './brand.webp';
+import artEnUrl from './header-en.webp';
+import artBgUrl from './header-bg.webp';
 import assetsUrl from './assets-icon.webp';
 import vaultUrl from './vault-icon.webp';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -726,7 +728,7 @@ function render(){
  {const a0=document.querySelector('#app');if(a0)a0.classList.toggle('sp-app',!!spendOpen);document.body.classList.toggle('sp-on',!!spendOpen);}
  if(lastPageKey!==null&&key!==lastPageKey){const a=document.querySelector('#app');if(a){a.classList.remove('page-in','app-in');void a.offsetWidth;const c=(key==='sp'||key==='sp:orchard')?'app-in':'page-in';a.classList.add(c);setTimeout(()=>a.classList.remove(c),460);}}
  lastPageKey=key;
- updateFabs(key);
+ updateFabs(key);updateBnav(key);
 }
 function openSpendAdd(){spendScroll=window.scrollY;spendOpen=true;spendView='main';spendDay=null;spendWeek=0;spendGrid=true;try{history.pushState({l:'sp'},'')}catch{}render();window.scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.sp-add');if(el)el.scrollIntoView({block:'center'});},60);}
 function updateFabs(key){
@@ -760,7 +762,7 @@ function renderCore(){
     <div class="share-row"><button class="share-btn wa" id="shareWhatsApp">${waSvg}<span>${t('WhatsApp','واتساب')}</span></button><button class="share-btn pdf" id="sharePdf">${pdfSvg}<span>${t('PDF','PDF')}</span></button></div>
   </section>`,commit:'',history:`${historyCard()}`};
  document.querySelector('#app').innerHTML=`
- <header class="top main-top"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center">${ar?`<div class="ar-title">بستـان</div><div class="ar-en">BOSTAN</div><div class="orn"><i></i><b></b><i></i></div><div class="ar-banner">مدير الأموال</div>`:`<div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div>`}<p>${t('Small steps today, big changes tomorrow.','خطوات صغيرة اليوم، تغيير كبير غدًا')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="icon-btn vault-btn" id="openVault" aria-label="${t('Vault','الخزنة')}">${vaultIconSvg}</button><button class="icon-btn vault-btn" id="openAssets" aria-label="${t('Assets','الأصول')}">${assetsIconSvg}</button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div></header>
+ <header class="top main-top art ${ar?'art-ar':''}"><div class="tree-art" role="img" aria-label="Bostan Orchard" style="background-image:url(${treeUrl})"></div><div class="brand-center">${ar?`<div class="ar-title">بستـان</div><div class="ar-en">BOSTAN</div><div class="orn"><i></i><b></b><i></i></div><div class="ar-banner">مدير الأموال</div>`:`<div class="brand-img" role="img" aria-label="Bostan Orchard Money Manager" style="background-image:url(${brandUrl})"></div>`}<p>${t('Small steps today, big changes tomorrow.','خطوات صغيرة اليوم، تغيير كبير غدًا')}</p></div><div class="top-tools"><button class="icon-btn" id="openSettings" aria-label="${t('Settings','الإعدادات')}">${gearSvg}<span>${t('Settings','الإعدادات')}</span></button><button class="icon-btn vault-btn" id="openVault" aria-label="${t('Vault','الخزنة')}">${vaultIconSvg}</button><button class="icon-btn vault-btn" id="openAssets" aria-label="${t('Assets','الأصول')}">${assetsIconSvg}</button><button class="lang-toggle" id="languageToggle">${ar?'English':'العربية'}</button><select id="currency" aria-label="Currency"><option ${state.currency==='SAR'?'selected':''}>SAR</option><option ${state.currency==='KWD'?'selected':''}>KWD</option><option ${state.currency==='OMR'?'selected':''}>OMR</option><option ${state.currency==='EGP'?'selected':''}>EGP</option><option ${state.currency==='USD'?'selected':''}>USD</option></select></div>${svcNav('home')}</header>
  <main>
   ${homeOrder().map(k=>HC[k]||'').join('')}
   <section class="footer-actions"><button class="to-top" id="toTop" aria-label="${t('Back to top','للأعلى')}">↑ ${t('Back to top','للأعلى')}</button><p>${t('Your information is saved locally on this device. No bank connection or automatic transfer is made.','تُحفظ بياناتك على هذا الجهاز. لا يوجد اتصال بنكي أو تحويل تلقائي.')}</p></section>
@@ -1318,7 +1320,7 @@ function aboutPanel(){return `<section class="panel about-panel"><div class="abo
 function sidePanel(){const q=state.sideCard==='quote';return foldPanel('side','🧩',t('Home side card','البطاقة الجانبية'),q?t('Daily quote','اقتباس اليوم'):t('Due this month','المستحق هذا الشهر'),`<p class="hint">${t('Choose what appears next to the water card on the home screen.','اختر ما يظهر بجانب بطاقة الماء في الشاشة الرئيسية.')}</p><div class="chips"><button type="button" class="chip ${q?'':'on'}" data-side="due">🗓 ${t('Due this month','المستحق هذا الشهر')}</button><button type="button" class="chip ${q?'on':''}" data-side="quote">💬 ${t('Daily quote','اقتباس اليوم')}</button></div>`);}
 const startPage=()=>['spend','vault','assets'].includes(state.startPage)?state.startPage:'home';
 const SVC=()=>[['home','🏠',t('Transfer','التحويل')],['spend','🍃',t('Spending','المصروف')],['vault','🔐',t('Vault','الخزنة')],['assets','🏛',t('Assets','الأصول')]];
-function svcBrand(){const ar=state.language==='ar';return `<div class="svc-brand" role="img" aria-label="Bostan Orchard Money Manager"><div class="svc-tree" style="background-image:url(${treeUrl})"></div>${ar?`<div class="svc-ar"><b>بستـان</b><i>BOSTAN</i><span>مدير الأموال</span></div>`:`<div class="svc-logo" style="background-image:url(${brandUrl})"></div>`}</div>`;}
+function svcBrand(){const ar=state.language==='ar';return `<div class="svc-brand art ${ar?'art-ar':''}" role="img" aria-label="Bostan Orchard Money Manager"><div class="svc-tree" style="background-image:url(${treeUrl})"></div>${ar?`<div class="svc-ar"><b>بستـان</b><i>BOSTAN</i><span>مدير الأموال</span></div>`:`<div class="svc-logo" style="background-image:url(${brandUrl})"></div>`}</div>`;}
 function svcNav(cur){return `<nav class="svc-nav" aria-label="${t('Switch service','تبديل الخدمة')}">${SVC().map(x=>`<button type="button" data-svc="${x[0]}" class="${x[0]===cur?'on':''}"><i>${x[1]}</i>${x[2]}</button>`).join('')}</nav>`;}
 function startPanel(){const sp=startPage(),nm=k=>{const x=SVC().find(y=>y[0]===k);return x[1]+' '+x[2];};return foldPanel('start','🚀',t('Start screen','شاشة البداية'),nm(sp),`<div class="seg-tabs start-opts">${SVC().map(x=>`<button type="button" data-start="${x[0]}" class="${sp===x[0]?'on':''}">${x[1]} ${x[2]}</button>`).join('')}</div><div class="hint">${t('Choose which screen opens when you start the app. You can switch between the services any time from the bar at the top of each one.','اختر الشاشة التي تفتح عند تشغيل التطبيق. ويمكنك التنقل بين الخدمات في أي وقت من الشريط أعلى كل شاشة.')}</div>`);}
 function vaultEnter(){vaultScroll=0;vaultOpen=true;render();window.scrollTo(0,0);const v=V();if(v.tab==='gold'&&(!v.gold.spot.at||Date.now()-v.gold.spot.at>6*3600*1000))void vaultFetchGold(false);}
@@ -1392,14 +1394,14 @@ function showModal(){
  }
  if(modalState.type==='account')m.querySelectorAll('[data-item]').forEach(tr=>tr.onclick=()=>{const [kind,id]=tr.dataset.item.split(':');if(kind==='emergency'||kind==='extra'){leaveModal();editRow(kind,0);return;}modalState={type:'item',kind,id:Number(id),from:modalState.key};showModal();});
  if(modalState.type==='item')bindItemModal(m);
- if(modalState.type==='addchoice')m.querySelectorAll('[data-choose]').forEach(b=>b.onclick=()=>{const kind=b.dataset.choose;modalState={type:'addform',kind,draft:newDraft(kind)};showModal();const f=document.querySelector('#mmmModal #dName');if(f&&f.focus)f.focus();});
+ if(modalState.type==='addchoice')m.querySelectorAll('[data-choose]').forEach(b=>b.onclick=()=>{const kind=b.dataset.choose;if(kind==='expense'){goAddExpense();return;}modalState={type:'addform',kind,draft:newDraft(kind)};showModal();const f=document.querySelector('#mmmModal #dName');if(f&&f.focus)f.focus();});
  if(modalState.type==='addform')bindAddForm(m);
  if(['addform','income','item'].includes(modalState.type)&&!modalState._fx){const st=modalState;st._fx=1;autoFx().then(ok=>{const mm=document.getElementById('mmmModal');if(!ok||!mm||modalState!==st)return;if(st.type==='addform'){readDraft(mm);showModal();}else if(st.type==='income'){const c=mm.querySelector('#mExtraCur');if(c)c.dispatchEvent(new Event('change'));}else showModal();});}
 }
 const newDraft=kind=>kind==='bill'?{name:'',category:'other',annual:'',currency:'SAR',freq:'12',custom:'',first:todayISO(),balance:'',accountId:null}:kind==='debt'?{name:'',who:'',amount:'',currency:'SAR',type:'parts',freq:'1',over:'6',adj:'0',first:todayISO(),accountId:null}:kind==='installment'?{name:'',amount:'',currency:'SAR',months:'12',first:todayISO(),accountId:null}:{name:'',category:'streaming',amount:'',currency:'SAR',period:'monthly',renewMonth:String(new Date().getMonth()+1),cardId:null,accountId:null};
 function addChoiceBody(){
  return `<div class="modal-head"><h3>＋ ${t('Add','إضافة')}</h3><button class="modal-x" id="mClose" aria-label="${t('Close','إغلاق')}">×</button></div><p class="hint">${t('What do you want to add?','ماذا تريد أن تضيف؟')}</p>
- <div class="choice-grid"><button class="choice" data-choose="bill"><i>🧾</i><span><b>${t('Bill','فاتورة')}</b><small>${t('A yearly total paid in parts','إجمالي سنوي يُدفع على دفعات')}</small></span></button><button class="choice" data-choose="installment"><i>💳</i><span><b>${t('Installment','قسط')}</b><small>${t('A fixed monthly payment for some months','دفعة شهرية ثابتة لعدة أشهر')}</small></span></button><button class="choice" data-choose="subscription"><i>📱</i><span><b>${t('Subscription','اشتراك')}</b><small>${t('Apps, streaming, programs…','تطبيقات، مشاهدة، برامج…')}</small></span></button><button class="choice" data-choose="debt"><i>🤝</i><span><b>${t('Debt','دين')}</b><small>${t('Money you owe someone','مبلغ تدين به لشخص')}</small></span></button></div>`;
+ <div class="choice-grid"><button class="choice" data-choose="expense"><i>🍃</i><span><b>${t('Daily expense','مصروف يومي')}</b><small>${t('Something you spent today','شيء صرفته اليوم')}</small></span></button><button class="choice" data-choose="bill"><i>🧾</i><span><b>${t('Bill','فاتورة')}</b><small>${t('A yearly total paid in parts','إجمالي سنوي يُدفع على دفعات')}</small></span></button><button class="choice" data-choose="installment"><i>💳</i><span><b>${t('Installment','قسط')}</b><small>${t('A fixed monthly payment for some months','دفعة شهرية ثابتة لعدة أشهر')}</small></span></button><button class="choice" data-choose="subscription"><i>📱</i><span><b>${t('Subscription','اشتراك')}</b><small>${t('Apps, streaming, programs…','تطبيقات، مشاهدة، برامج…')}</small></span></button><button class="choice" data-choose="debt"><i>🤝</i><span><b>${t('Debt','دين')}</b><small>${t('Money you owe someone','مبلغ تدين به لشخص')}</small></span></button></div>`;
 }
 function addFormBody(){
  const d=modalState.draft,k=modalState.kind,opt=(arr,cur,lab)=>arr.map(c=>`<option value="${c}" ${String(cur)===String(c)?'selected':''}>${lab?lab(c):c}</option>`).join('');
@@ -1537,6 +1539,26 @@ function enhanceCats(){document.querySelectorAll('select').forEach(sel=>{if(sel.
  paint();wrap.append(cur,list);sel.after(wrap);});}
 document.addEventListener('click',()=>document.querySelectorAll('.catpick-list').forEach(l=>l.hidden=true));
 try{let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;enhanceCats();});}).observe(document.documentElement,{childList:true,subtree:true});}catch{}
+try{const as=document.createElement('style');as.textContent='.art{background-image:url('+artEnUrl+')}.art-ar{background-image:url('+artBgUrl+')}header.top.main-top.art{background-image:url('+artEnUrl+')!important;background-size:cover!important;background-position:center bottom!important;background-repeat:no-repeat!important;background-color:#14502f!important;border-radius:0 0 26px 26px}header.top.main-top.art.art-ar{background-image:url('+artBgUrl+')!important}';(document.head||document.documentElement).appendChild(as);}catch{}
+const bnIc={home:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11.2h2.7V20h5.1v-5.6h3.4V20h5.1v-8.8h2.7z"/></svg>',plan:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5 20V10h3.4v10zm5.3 0V4h3.4v16zm5.3 0v-7H19v7z"/></svg>',set:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',inf:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 15h-2.4v-6.4h2.4zM12 9.1a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8z"/></svg>'};
+function bnavGo(k){
+ try{if(modalState)closeModal();}catch{}
+ if(k==='add'){openModal({type:'addchoice'});return;}
+ vaultOpen=false;assetsOpen=false;spendOpen=false;spendSheet=null;sectionOpen=null;
+ if(k==='home'){settingsOpen=false;planOpen=false;render();window.scrollTo(0,0);return;}
+ if(k==='plan'){settingsOpen=false;planScroll=window.scrollY;planOpen=true;try{history.pushState({l:'p'},'')}catch{}render();window.scrollTo(0,0);return;}
+ planOpen=false;if(!settingsOpen){settingsScroll=window.scrollY;settingsOpen=true;try{history.pushState({l:'s'},'')}catch{}}
+ render();window.scrollTo(0,0);
+ if(k==='about')setTimeout(()=>{const el=document.querySelector('.about-panel');if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},120);
+}
+function updateBnav(key){
+ let b=document.querySelector('#bnav');
+ if(!b){b=document.createElement('nav');b.id='bnav';document.body.appendChild(b);b.onclick=e=>{const x=e.target.closest&&e.target.closest('[data-bn]');if(x)bnavGo(x.dataset.bn);};}
+ const on=key==='h'?'home':key==='p'?'plan':key==='s'?'set':'';
+ b.innerHTML=`<button data-bn="home" class="${on==='home'?'on':''}">${bnIc.home}<span>${t('Home','الرئيسية')}</span></button><button data-bn="plan" class="${on==='plan'?'on':''}">${bnIc.plan}<span>${t('Plan','الخطة')}</span></button><button data-bn="add" class="bn-add" aria-label="${t('Add','إضافة')}"><i>＋</i></button><button data-bn="set" class="${on==='set'?'on':''}">${bnIc.set}<span>${t('Settings','الإعدادات')}</span></button><button data-bn="about">${bnIc.inf}<span>${t('About','عن التطبيق')}</span></button>`;
+ b.dir=state.language==='ar'?'rtl':'ltr';
+ b.style.display=authLocked?'none':'flex';document.body.classList.toggle('has-bnav',!authLocked);
+}
 function injectCss(){try{if(document.getElementById('mmm-extra-css'))return;try{const lk=document.createElement('link');lk.rel='stylesheet';lk.href='https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap';(document.head||document.documentElement).appendChild(lk);}catch{}const st=document.createElement('style');st.id='mmm-extra-css';st.textContent=EXTRA_CSS;(document.head||document.documentElement).appendChild(st);}catch{}}
 const EXTRA_CSS=`
 .main-top{position:relative;display:block!important;text-align:center;padding:26px 16px 52px!important;overflow:visible!important}
@@ -1785,7 +1807,39 @@ body.fab-on #app>main{padding-bottom:100px}
 .fr-cap{display:block;color:#5b6d5b;font-size:12px;font-weight:600;margin-top:3px}
 .fm-prev{margin:8px 0;background:#f1f9ec;border-radius:12px;padding:8px 12px}.fm-prevh{font-size:12px;font-weight:700;color:#5b6d5b;margin-bottom:4px}.fm-pv{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
 .safe-alert{margin:10px 0 0;background:#fff0d6;color:#8a5600;border-radius:12px;padding:10px 12px;font-weight:700;font-size:13.5px}
-.v-pick{background:rgba(120,140,100,.08);border-radius:12px;padding:8px 10px;margin:8px 0}.v-pks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.v-pk{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(120,120,100,.35);border-radius:999px;padding:5px 11px;font-size:13px}.v-pk.on{background:rgba(111,155,86,.18);border-color:rgba(80,130,60,.6);font-weight:600}.v-pk input{display:none}.v-pound{display:flex;justify-content:space-between;align-items:center;border:1px dashed rgba(120,120,100,.4);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;grid-column:1/-1}.main-top+main{padding-top:44px}
+.v-pick{background:rgba(120,140,100,.08);border-radius:12px;padding:8px 10px;margin:8px 0}.v-pks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.v-pk{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(120,120,100,.35);border-radius:999px;padding:5px 11px;font-size:13px}.v-pk.on{background:rgba(111,155,86,.18);border-color:rgba(80,130,60,.6);font-weight:600}.v-pk input{display:none}.v-pound{display:flex;justify-content:space-between;align-items:center;border:1px dashed rgba(120,120,100,.4);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px;grid-column:1/-1}
+/* ===== new design ===== */
+.art{background-size:cover;background-position:center bottom;background-repeat:no-repeat;background-color:#14502f}
+header.top.main-top.art{display:block!important;position:relative;aspect-ratio:836/335;padding:0!important;margin:0 0 4px;overflow:visible!important;border-bottom:0!important;box-shadow:none!important;color:#fff!important}
+.main-top.art .tree-art,.main-top.art .vault-btn,.main-top.art .brand-center p{display:none!important}
+.main-top.art .brand-center{display:none!important}
+.main-top.art.art-ar .brand-center{display:flex!important;position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:0;gap:2px}
+.art-ar .ar-title{color:#fff!important;font-size:42px;line-height:1.1;text-shadow:0 2px 6px #0004}.art-ar .ar-en,.art-ar .orn{display:none!important}
+.art-ar .ar-banner{border:1.5px solid #e6b84a;color:#f6e7b0;border-radius:999px;padding:2px 18px;background:#0b3a22aa}
+.main-top.art .top-tools{position:absolute!important;left:10px!important;right:10px!important;top:10px!important;bottom:auto!important;transform:none!important;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;display:flex!important;align-items:center;gap:6px;border-radius:0!important;z-index:4}
+.main-top.art .top-tools select{margin-inline-start:auto;min-width:0!important;width:66px;padding:0 6px!important}
+.main-top.art .top-tools #openSettings{width:34px;padding:0!important;justify-content:center}.main-top.art .top-tools #openSettings span{display:none!important}
+.main-top.art .top-tools .lang-toggle{font-size:11.5px;padding:0 9px!important}
+.main-top.art .top-tools .icon-btn,.main-top.art .top-tools .lang-toggle,.main-top.art .top-tools select{background:#ffffffee!important;border:1px solid #ffffff!important;height:34px!important;min-height:34px;border-radius:999px!important;font-size:12.5px;box-shadow:0 2px 8px #0003}
+.main-top.art .svc-nav{position:absolute;left:10px;right:10px;bottom:-30px;margin:0}
+.svc-brand.art{min-height:0;aspect-ratio:836/335;border-radius:22px;margin:0;overflow:hidden;position:relative;box-shadow:0 6px 20px rgba(20,60,40,.14)}
+.svc-brand.art>*{display:none!important}
+.svc-brand.art.art-ar .svc-ar{display:flex!important;flex-direction:column;align-items:center;position:absolute;left:50%;top:14px;transform:translateX(-50%)}
+.svc-brand.art.art-ar .svc-ar b{color:#fff;font-size:40px;line-height:1.1}.svc-brand.art.art-ar .svc-ar i{display:none}.svc-brand.art.art-ar .svc-ar span{border:1.5px solid #e6b84a;color:#f6e7b0;border-radius:999px;padding:2px 16px;font-size:14px}
+.svc-brand.art+.svc-nav{margin:-28px 8px 14px}
+.svc-nav{background:#fff;border-radius:22px;padding:6px;gap:2px;box-shadow:0 8px 24px rgba(20,60,40,.16);position:relative;z-index:3}
+.svc-nav button{flex-direction:column;gap:1px;font-size:12px;padding:8px 2px 7px;border-radius:16px;color:#2b4a39;font-weight:700}
+.svc-nav button i{font-size:21px}
+.svc-nav button.on{background:#14502f;color:#fff;box-shadow:inset 0 -3px 0 #d9b24c}
+#fabs{display:none!important}
+#bnav{position:fixed;left:0;right:0;bottom:0;z-index:60;align-items:flex-end;justify-content:space-around;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -6px 22px rgba(20,60,40,.14);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+#bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#7d8c83;font-weight:700;font-size:11.5px;padding:4px 0;font-family:inherit}
+#bnav button.on{color:#14502f;border-bottom:3px solid #14502f;border-radius:0;padding-bottom:3px}
+#bnav .bn-add{flex:0 0 66px;margin-top:-34px;padding:0}
+#bnav .bn-add i{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3f9459,#14502f);color:#fff;font-style:normal;font-size:36px;line-height:1;box-shadow:0 6px 16px rgba(20,80,47,.4),0 0 0 4px #fff}
+body.has-bnav{padding-bottom:96px}
+.modal-back{z-index:200!important}
+.main-top+main{padding-top:44px}
 .sc-spend{display:block;cursor:pointer;padding-inline-end:48px}
 .sc-go{display:inline-flex;margin-top:8px;padding:5px 12px;border-radius:999px;background:#e6f5da;color:#2f7a3a;font-weight:800;font-size:13px;font-style:normal}
 @keyframes appIn{from{opacity:0;transform:scale(.93) translateY(26px)}to{opacity:1;transform:none}}
@@ -2769,6 +2823,7 @@ const QN_IDS=Array.from({length:14*5},(_,i)=>12000+i);
 const QN_PRE={1:['08:00'],2:['08:00','20:00'],3:['08:00','14:00','20:00'],4:['08:00','12:00','16:00','20:00'],5:['08:00','11:00','14:00','17:00','20:00']};
 const qnCount=()=>Math.max(1,Math.min(5,Number(state.quoteNotifCount)||3));
 const qnTimes=()=>{const n=qnCount(),a=Array.isArray(state.quoteNotifTimes)?state.quoteNotifTimes:[];return a.length===n?a.slice():QN_PRE[n].slice();};
+function goAddChoice(){if(modalState)closeModal();vaultOpen=false;assetsOpen=false;spendOpen=false;spendSheet=null;sectionOpen=null;settingsOpen=false;planOpen=false;render();window.scrollTo(0,0);setTimeout(()=>openModal({type:'addchoice'}),150);}
 function goAddExpense(){if(modalState)closeModal();sectionOpen=null;settingsOpen=false;planOpen=false;spendSheet=null;openSpendAdd();}
 function goDue(){if(modalState)closeModal();vaultOpen=false;assetsOpen=false;sectionOpen=null;settingsOpen=false;planOpen=false;spendOpen=false;spendSheet=null;render();window.scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.due-panel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},350);}
 async function syncQuoteReminder(requestPermission=false){
@@ -2807,9 +2862,9 @@ async function syncQuickNotif(requestPermission=false,force=false){
   let p=await LocalNotifications.checkPermissions();if(p.display!=='granted'&&requestPermission)p=await LocalNotifications.requestPermissions();if(p.display!=='granted')return 'denied';
   if(!force){try{const d=await LocalNotifications.getDeliveredNotifications();if((d.notifications||[]).some(n=>n.id===QUICK_NID))return 'ok';}catch{}}
   try{await LocalNotifications.createChannel({id:'quick-actions',name:t('Quick actions','إجراءات سريعة'),description:t('Always-on buttons: add expense, pay, vault','أزرار دائمة: إضافة مصروف ودفع والخزنة'),importance:2});}catch{}
-  try{await LocalNotifications.registerActionTypes({types:[{id:'QUICK_ACTIONS',actions:[{id:'add',title:t('➕ Expense','➕ مصروف'),foreground:true},{id:'due',title:t('💳 Pay','💳 دفع'),foreground:true},{id:'vault',title:t('🔐 Vault','🔐 الخزنة'),foreground:true}]}]});}catch{}
+  try{await LocalNotifications.registerActionTypes({types:[{id:'QUICK_ACTIONS',actions:[{id:'add',title:t('➕ Add','➕ إضافة'),foreground:true},{id:'due',title:t('💳 Pay','💳 دفع'),foreground:true},{id:'vault',title:t('🔐 Vault','🔐 الخزنة'),foreground:true}]}]});}catch{}
   try{await LocalNotifications.cancel({notifications:[{id:QUICK_NID}]});}catch{}
-  await LocalNotifications.schedule({notifications:[{id:QUICK_NID,title:'🌳 '+t('Bostan Orchard','بستان'),body:t('Quick actions: add expense, pay, or open your vault','إجراءات سريعة: إضافة مصروف أو دفع أو فتح الخزنة'),channelId:'quick-actions',actionTypeId:'QUICK_ACTIONS',ongoing:true,autoCancel:false,extra:{kind:'quick-actions'}}]});
+  await LocalNotifications.schedule({notifications:[{id:QUICK_NID,title:'🌳 '+t('Bostan Orchard','بستان'),body:t('Quick actions: add (expense, bill, installment, subscription), pay, or open your vault','إجراءات سريعة: إضافة (مصروف أو فاتورة أو قسط أو اشتراك) أو دفع أو فتح الخزنة'),channelId:'quick-actions',actionTypeId:'QUICK_ACTIONS',ongoing:true,autoCancel:false,extra:{kind:'quick-actions'}}]});
   return 'ok';
  }catch(e){console.error(e);return 'error';}
 }
@@ -2917,9 +2972,9 @@ function handleDeepLink(url){try{const u=String(url||'');if(!/^bostan:\/\//i.tes
 try{CapApp.addListener('appUrlOpen',e=>handleDeepLink(e&&e.url));CapApp.getLaunchUrl().then(r=>{if(r&&r.url)setTimeout(()=>handleDeepLink(r.url),500);}).catch(()=>{});}catch{}
 void autoFx();
 void syncMonthlyReminder(true).then(()=>syncQuoteReminder(false)).then(()=>syncDueReminders(true));
-setTimeout(()=>{void syncQuickNotif(true);},1500);
+setTimeout(()=>{const f=uiGet('qnv',0)!==2;if(f)uiSet('qnv',2);void syncQuickNotif(true,f);},1500);
 try{CapApp.addListener('appStateChange',({isActive})=>{if(isActive)setTimeout(()=>{void syncQuickNotif(false);},600);});}catch{}
-try{if(Capacitor.isNativePlatform())LocalNotifications.addListener('localNotificationActionPerformed',ev=>{const a=ev&&ev.actionId;if(a==='add')goAddExpense();else if(a==='due')goDue();else if(a==='vault'){if(!vaultOpen)goService('vault');}});}catch{}
+try{if(Capacitor.isNativePlatform())LocalNotifications.addListener('localNotificationActionPerformed',ev=>{const a=ev&&ev.actionId,ty=ev&&ev.notification&&ev.notification.actionTypeId;if(a==='add'&&ty==='QUICK_ACTIONS')goAddChoice();else if(a==='add')goAddExpense();else if(a==='due')goDue();else if(a==='vault'){if(!vaultOpen)goService('vault');}});}catch{}
 if(state.googleDriveConnected&&state.googleDriveClientId){void initializeGoogleAuth().then(()=>syncGoogleDrive(false)).catch(()=>{});}
 function inAppBack(){
  if(authLocked){try{CapApp.exitApp()}catch{}return;}
