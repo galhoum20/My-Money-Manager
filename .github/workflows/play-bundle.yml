@@ -63,7 +63,7 @@ jobs:
         run: |
           echo "$UPLOAD_KEYSTORE_B64" | base64 -d > android/upload.keystore
           test -s android/upload.keystore
-          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/;s/targetSdkVersion = .*/targetSdkVersion = 36/' android/variables.gradle
+          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/;s/targetSdkVersion = .*/targetSdkVersion = 36/;s/minSdkVersion = .*/minSdkVersion = 24/' android/variables.gradle
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           sed -i -E "s#com.android.tools.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.9.1#" android/build.gradle
